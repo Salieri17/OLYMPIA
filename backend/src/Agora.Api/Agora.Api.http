@@ -1,0 +1,9 @@
+@host = http://localhost:5080
+
+GET {{host}}/api/health
+Accept: application/json
+
+###
+
+GET {{host}}/api/health/ready
+Accept: application/json
