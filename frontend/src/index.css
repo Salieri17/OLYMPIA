@@ -6,6 +6,7 @@
 
   --color-paper: #f6f1e7;
   --color-cream: #fbf8f2;
+  --color-panel: #ffffff;
   --color-ink: #171526;
   --color-ink-soft: #4b475f;
   --color-violet: #6c4df6;
@@ -14,6 +15,7 @@
   --color-coral: #ff8b7b;
   --color-sky: #8ed8ff;
   --color-mint: #7de3c3;
+  --color-danger: #b42318;
 
   --shadow-soft: 0 24px 70px -28px rgba(23, 21, 38, 0.28);
   --shadow-card: 0 16px 40px -20px rgba(23, 21, 38, 0.22);
@@ -21,6 +23,93 @@
   --animate-float: float 6s ease-in-out infinite;
   --animate-float-slow: float 8s ease-in-out infinite;
   --animate-pulse-soft: pulse-soft 2.4s ease-in-out infinite;
+}
+
+:root[data-theme="dark"] {
+  --color-paper: #12101f;
+  --color-cream: #1a1730;
+  --color-panel: #211d36;
+  --color-ink: #f6f1e7;
+  --color-ink-soft: #b9b3cc;
+  --color-violet: #9a83ff;
+  --color-violet-dark: #b09cff;
+  --color-lime: #c8f169;
+  --color-coral: #ff9b8d;
+  --color-sky: #8ed8ff;
+  --color-mint: #7de3c3;
+  --color-danger: #ff9b8d;
+  --shadow-soft: 0 24px 70px -28px rgba(0, 0, 0, 0.65);
+  --shadow-card: 0 16px 40px -20px rgba(0, 0, 0, 0.55);
+}
+
+@keyframes avatar-idle {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes avatar-wave {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  25% {
+    transform: rotate(-3deg);
+  }
+
+  75% {
+    transform: rotate(3deg);
+  }
+}
+
+@keyframes avatar-bounce {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+
+  45% {
+    transform: translateY(-10px) scaleY(1.03);
+  }
+
+  60% {
+    transform: translateY(0) scaleY(0.97);
+  }
+}
+
+@keyframes effect-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.avatar-animation-idle {
+  animation: avatar-idle 2.8s ease-in-out infinite;
+}
+
+.avatar-animation-wave {
+  animation: avatar-wave 1.8s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+
+.avatar-animation-bounce {
+  animation: avatar-bounce 1.2s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
+.avatar-effect-pulse {
+  animation: effect-pulse 2.2s ease-in-out infinite;
 }
 
 @keyframes float {
@@ -50,6 +139,10 @@
     scroll-behavior: smooth;
   }
 
+  html {
+    background-color: var(--color-paper);
+  }
+
   body {
     min-width: 320px;
     background-color: var(--color-paper);
@@ -57,6 +150,7 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    transition: background-color 180ms ease, color 180ms ease;
   }
 
   ::selection {

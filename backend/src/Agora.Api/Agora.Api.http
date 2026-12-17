@@ -7,3 +7,53 @@ Accept: application/json
 
 GET {{host}}/api/health/ready
 Accept: application/json
+
+###
+
+# Registro (guarda la cookie agora.auth si el cliente HTTP la conserva)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+Accept: application/json
+
+{
+  "email": "ana@example.com",
+  "password": "Password1",
+  "displayName": "Ana"
+}
+
+###
+
+POST {{host}}/api/auth/login
+Content-Type: application/json
+Accept: application/json
+
+{
+  "email": "ana@example.com",
+  "password": "Password1"
+}
+
+###
+
+GET {{host}}/api/auth/me
+Accept: application/json
+
+###
+
+GET {{host}}/api/profiles/me
+Accept: application/json
+
+###
+
+PUT {{host}}/api/profiles/me
+Content-Type: application/json
+Accept: application/json
+
+{
+  "displayName": "Ana María",
+  "bio": "Aprendiendo en comunidad."
+}
+
+###
+
+POST {{host}}/api/auth/logout
+Accept: application/json

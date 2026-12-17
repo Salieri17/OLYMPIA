@@ -5,6 +5,14 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Modules\Ai\Agora.Modules.Ai\Agora.Modules.Ai.csproj" />
+    <ProjectReference Include="..\Modules\Avatar\Agora.Modules.Avatar\Agora.Modules.Avatar.csproj" />
+    <ProjectReference Include="..\Modules\Identity\Agora.Modules.Identity\Agora.Modules.Identity.csproj" />
+    <ProjectReference Include="..\Modules\Knowledge\Agora.Modules.Knowledge\Agora.Modules.Knowledge.csproj" />
+    <ProjectReference Include="..\Modules\Profiles\Agora.Modules.Profiles\Agora.Modules.Profiles.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">

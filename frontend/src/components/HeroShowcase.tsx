@@ -10,7 +10,7 @@ export function HeroShowcase() {
         className="absolute -right-8 bottom-20 hidden h-36 w-36 rounded-full bg-violet/40 blur-3xl sm:block"
       />
 
-      <div className="relative overflow-hidden rounded-[2.5rem] border border-white/10 bg-ink p-3 shadow-[0_40px_80px_-30px_rgba(23,21,38,0.6)] sm:p-4">
+      <div className="relative overflow-hidden rounded-[2.5rem] border border-white/10 bg-[#171526] p-3 shadow-[0_40px_80px_-30px_rgba(23,21,38,0.6)] sm:p-4">
         <div className="relative aspect-[4/4.35] overflow-hidden rounded-[2rem] bg-[radial-gradient(circle_at_30%_20%,#3b2f86_0%,#1d1937_46%,#12101f_100%)]">
           <div
             aria-hidden="true"
@@ -80,7 +80,7 @@ export function HeroShowcase() {
             </div>
           </div>
 
-          <div className="absolute left-[4%] top-[11%] z-20 w-[44%] max-w-[13.5rem] animate-float-slow rounded-2xl border border-white/15 bg-white/95 p-3 text-ink shadow-xl sm:top-[15%] sm:p-4">
+          <div className="absolute left-[4%] top-[11%] z-20 w-[44%] max-w-[13.5rem] animate-float-slow rounded-2xl border border-white/15 bg-[#fdfbff]/95 p-3 text-[#171526] shadow-xl sm:top-[15%] sm:p-4">
             <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.16em] text-violet sm:text-[10px]">
               <span
                 className="grid h-5 w-5 place-items-center rounded-md bg-violet/10 font-sans"
@@ -101,14 +101,14 @@ export function HeroShowcase() {
 
           <div className="absolute bottom-[10%] left-[4%] z-20 flex animate-float items-center gap-2 rounded-full border border-white/15 bg-white/10 px-2.5 py-2 text-[10px] font-semibold text-white/90 backdrop-blur sm:left-[5%] sm:px-3 sm:text-xs">
             <span className="flex -space-x-1.5" aria-hidden="true">
-              <span className="h-5 w-5 rounded-full border-2 border-ink bg-coral" />
-              <span className="h-5 w-5 rounded-full border-2 border-ink bg-lime" />
-              <span className="h-5 w-5 rounded-full border-2 border-ink bg-sky" />
+              <span className="h-5 w-5 rounded-full border-2 border-[#171526] bg-coral" />
+              <span className="h-5 w-5 rounded-full border-2 border-[#171526] bg-lime" />
+              <span className="h-5 w-5 rounded-full border-2 border-[#171526] bg-sky" />
             </span>
             Comunidad
           </div>
 
-          <div className="absolute bottom-[6%] right-[4%] z-20 w-[45%] max-w-[13.5rem] animate-float-slow rounded-2xl border border-white/10 bg-ink/85 p-3 text-white shadow-xl backdrop-blur [animation-delay:1.2s] sm:p-4">
+          <div className="absolute bottom-[6%] right-[4%] z-20 w-[45%] max-w-[13.5rem] animate-float-slow rounded-2xl border border-white/10 bg-[#171526]/85 p-3 text-white shadow-xl backdrop-blur [animation-delay:1.2s] sm:p-4">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-lime sm:text-[10px]">
                 Quiz

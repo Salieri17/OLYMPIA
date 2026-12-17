@@ -24,7 +24,7 @@ function mockJsonResponse(body: unknown, status: number): Response {
   return {
     ok: status >= 200 && status < 300,
     status,
-    json: async () => body,
+    text: async () => JSON.stringify(body),
   } as unknown as Response;
 }
 

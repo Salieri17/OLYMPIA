@@ -4,12 +4,12 @@ La fuente de verdad de visión, decisiones definitivas y alcance de cada fase es
 
 | Fase | Objetivo | Estado | Informe |
 | --- | --- | --- | --- |
-| 0 | Arquitectura, documentación, esqueleto frontend/backend, Docker, PostgreSQL, convenciones y pruebas | Completada; pendiente de validación del usuario | [Fase 0](../implementation/phase-0.md) |
-| 1 | Fundamentos: autenticación, usuarios, perfiles, roles/permisos, navegación, responsive, tema oscuro/claro, manejo de errores | Bloqueada hasta autorización | — |
-| 2 | Avatares: modelo de personaje, componentes modulares, inventario, equipamiento, catálogo inicial, persistencia, animaciones | No iniciada | — |
-| 3 | Knowledge Engine: subida, extracción, procesamiento asíncrono, fragmentación, embeddings, búsqueda semántica, permisos y aislamiento | No iniciada | — |
-| 4 | AI Engine: abstracción de proveedores, generación, quizzes, explicaciones, validación, personajes IA, memoria, relaciones, identidad visual | No iniciada | — |
-| 5 | Social Feed: «Para ti», «Siguiendo», publicaciones, comentarios, reacciones, seguidores, interacciones IA, personalización | No iniciada | — |
+| 0 | Arquitectura, documentación, esqueleto frontend/backend, Docker, PostgreSQL, convenciones y pruebas | Completada y validada por el usuario | [Fase 0](../implementation/phase-0.md) |
+| 1 | Fundamentos: autenticación, usuarios, perfiles, roles/permisos, navegación, responsive, tema oscuro/claro, manejo de errores | Completada y validada por el usuario | [Fase 1](../implementation/phase-1.md) |
+| 2 | Avatares: modelo de personaje, componentes modulares, inventario, equipamiento, catálogo inicial, persistencia, animaciones | Completada y validada por el usuario | [Fase 2](../implementation/phase-2.md) |
+| 3 | Knowledge Engine: subida, extracción, procesamiento asíncrono, fragmentación, embeddings, búsqueda semántica, permisos y aislamiento | Completada y validada por el usuario | [Fase 3](../implementation/phase-3.md) |
+| 4 | AI Engine: abstracción de proveedores, generación, quizzes, explicaciones, validación, personajes IA, memoria, relaciones, identidad visual | Completada y validada por el usuario | [Fase 4](../implementation/phase-4.md) |
+| 5 | Social Feed: «Para ti», «Siguiendo», publicaciones, comentarios, reacciones, seguidores, interacciones IA, personalización | Siguiente fase; pendiente de inicio/autorización | — |
 | 6 | Learning Engine: evaluaciones, respuestas, dominio conceptual, mapa de conocimiento, recomendaciones, repaso, estadísticas | No iniciada | — |
 | 7 | Comunidad y reputación: quizzes de usuarios, colecciones, moderación, reputación, XP, logros, rangos | No iniciada | — |
 | 8 | Economía: coins, ledger, recompensas, tienda oficial, inventario, desbloqueos | No iniciada | — |

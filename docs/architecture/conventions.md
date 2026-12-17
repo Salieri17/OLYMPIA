@@ -16,7 +16,7 @@ Estas convenciones aplican a todo el repositorio. Si una convención deja de ser
 2. Presentar el plan técnico de la fase.
 3. Implementar solo el alcance de la fase, en commits pequeños y coherentes.
 4. Ejecutar todas las verificaciones disponibles.
-5. Documentar el resultado real en `docs/implementation/fase-N.md` y actualizar README/roadmap/ADRs afectados.
+5. Documentar el resultado real en `docs/implementation/phase-N.md` y actualizar README/roadmap/ADRs afectados.
 6. Informar archivos, decisiones, pruebas, pendientes y riesgos.
 7. **Esperar autorización** antes de empezar la fase siguiente.
 
@@ -94,7 +94,7 @@ La rama principal es `main`. No se hace `force-push` ni se reescribe historia co
 ## 9. Documentación
 
 - Cada decisión arquitectónica relevante se registra como ADR en `docs/decisions/` usando la plantilla de [`docs/decisions/README.md`](../decisions/README.md).
-- Cada fase tiene un informe en `docs/implementation/fase-N.md` con: objetivo, alcance, implementación, pruebas y resultados reales, pendientes, riesgos y decisiones que requieren autorización.
+- Cada fase tiene un informe en `docs/implementation/phase-N.md` con: objetivo, alcance, implementación, pruebas y resultados reales, pendientes, riesgos y decisiones que requieren autorización.
 - El `README.md` describe cómo arrancar y verificar el proyecto; no debe quedar desactualizado.
 - Los contratos HTTP vigentes se mantienen en `docs/api/README.md`.
 

@@ -11,9 +11,9 @@ const dotStyles: Record<ServiceState, string> = {
 
 const badgeStyles: Record<ServiceState, string> = {
   checking: 'bg-ink/5 text-ink/65',
-  online: 'bg-emerald-50 text-emerald-700',
-  offline: 'bg-rose-50 text-rose-700',
-  unknown: 'bg-amber-50 text-amber-800',
+  online: 'bg-mint/25 text-ink',
+  offline: 'bg-coral/20 text-ink',
+  unknown: 'bg-amber-400/20 text-ink',
 };
 
 interface StatusTileProps {
@@ -99,7 +99,7 @@ export function SystemStatus() {
 
   return (
     <section id="sistema" aria-labelledby="system-title" className="scroll-mt-6">
-      <div className="relative overflow-hidden rounded-[2rem] border border-ink/10 bg-white/80 p-6 shadow-soft backdrop-blur sm:p-9 lg:p-10">
+      <div className="relative overflow-hidden rounded-[2rem] border border-ink/10 bg-panel/80 p-6 shadow-soft backdrop-blur sm:p-9 lg:p-10">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-violet/10 blur-3xl"

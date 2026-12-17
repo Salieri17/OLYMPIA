@@ -3,8 +3,8 @@ import { BrandMark } from '../components/BrandMark';
 
 export function NotFoundPage() {
   return (
-    <main className="grid min-h-screen place-items-center bg-paper px-5 py-12 text-ink">
-      <div className="w-full max-w-md rounded-[2rem] border border-ink/10 bg-white/85 p-8 text-center shadow-soft backdrop-blur sm:p-10">
+    <section className="mx-auto grid max-w-3xl place-items-center px-5 py-16 sm:px-8 sm:py-24">
+      <div className="w-full rounded-[2rem] border border-ink/10 bg-panel/85 p-8 text-center shadow-soft backdrop-blur sm:p-10">
         <BrandMark className="mx-auto h-12 w-12" />
         <p className="mt-6 text-xs font-bold uppercase tracking-[0.2em] text-violet">Error 404</p>
         <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight">
@@ -20,6 +20,6 @@ export function NotFoundPage() {
           Volver al inicio
         </Link>
       </div>
-    </main>
+    </section>
   );
 }

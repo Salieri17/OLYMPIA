@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { BrandMark } from '../components/BrandMark';
+import { Link } from 'react-router';
 import { HeroShowcase } from '../components/HeroShowcase';
+import { useCurrentUser } from '../features/auth/auth-hooks';
 import { SystemStatus } from '../features/system/SystemStatus';
 
 interface Pillar {
@@ -97,7 +98,7 @@ function pillarClasses(tone: Pillar['tone']): {
   switch (tone) {
     case 'dark':
       return {
-        card: 'border-white/10 bg-ink text-white shadow-[0_28px_60px_-28px_rgba(23,21,38,0.65)]',
+        card: 'border-white/10 bg-[#171526] text-white shadow-[0_28px_60px_-28px_rgba(23,21,38,0.65)]',
         icon: 'bg-violet text-white',
         badge: 'border-white/15 text-white/65',
         title: 'text-white',
@@ -106,8 +107,8 @@ function pillarClasses(tone: Pillar['tone']): {
       };
     case 'mint':
       return {
-        card: 'border-ink/10 bg-[#e8f8f0] text-ink shadow-card',
-        icon: 'bg-mint text-ink',
+        card: 'border-ink/10 bg-mint/15 text-ink shadow-card',
+        icon: 'bg-mint text-[#171526]',
         badge: 'border-ink/10 text-ink/60',
         title: 'text-ink',
         body: 'text-ink-soft',
@@ -115,8 +116,8 @@ function pillarClasses(tone: Pillar['tone']): {
       };
     default:
       return {
-        card: 'border-ink/10 bg-white text-ink shadow-card',
-        icon: 'bg-lime text-ink',
+        card: 'border-ink/10 bg-panel text-ink shadow-card',
+        icon: 'bg-lime text-[#171526]',
         badge: 'border-ink/10 text-ink/60',
         title: 'text-ink',
         body: 'text-ink-soft',
@@ -126,45 +127,22 @@ function pillarClasses(tone: Pillar['tone']): {
 }
 
 export function HomePage() {
+  const { data: user } = useCurrentUser();
+
   return (
-    <div className="relative min-h-screen overflow-hidden bg-paper text-ink">
+    <div className="relative overflow-hidden">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -left-36 -top-36 h-[28rem] w-[28rem] rounded-full bg-violet/15 blur-3xl" />
-        <div className="absolute right-[-12rem] top-16 h-[32rem] w-[32rem] rounded-full bg-lime/35 blur-3xl" />
+        <div className="absolute right-[-12rem] top-16 h-[32rem] w-[32rem] rounded-full bg-lime/25 blur-3xl" />
         <div className="absolute bottom-[12%] left-[32%] h-[24rem] w-[24rem] rounded-full bg-coral/10 blur-3xl" />
       </div>
 
-      <header className="relative z-20 mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-6 sm:px-8 lg:px-10">
-        <a href="/" className="inline-flex items-center gap-3 rounded-2xl" aria-label="Agora, inicio">
-          <BrandMark className="h-10 w-10 shrink-0" />
-          <span className="flex flex-col leading-none">
-            <span className="font-display text-2xl font-semibold tracking-tight">Agora</span>
-            <span className="mt-1.5 hidden whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.2em] text-ink/60 min-[360px]:block">
-              Aprender es social
-            </span>
-          </span>
-        </a>
-
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <span className="hidden items-center gap-2 rounded-full border border-ink/10 bg-white/60 px-3 py-1.5 text-xs font-semibold text-ink/70 backdrop-blur md:inline-flex">
-            <span className="h-2 w-2 rounded-full bg-violet" aria-hidden="true" />
-            Fase 0 · Base técnica
-          </span>
-          <a
-            href="#sistema"
-            className="whitespace-nowrap rounded-full bg-ink px-3.5 py-2 text-[11px] font-bold text-cream transition hover:bg-violet sm:px-4 sm:py-2.5 sm:text-sm"
-          >
-            Estado del sistema
-          </a>
-        </div>
-      </header>
-
-      <main className="relative z-10">
-        <section className="mx-auto grid max-w-7xl items-center gap-12 px-5 pb-16 pt-8 sm:px-8 sm:pb-24 sm:pt-12 lg:grid-cols-[1.02fr_0.98fr] lg:gap-10 lg:px-10 lg:pb-28 lg:pt-14">
+      <div className="relative z-10">
+        <section className="mx-auto grid max-w-7xl items-center gap-12 px-5 pb-16 pt-10 sm:px-8 sm:pb-24 sm:pt-14 lg:grid-cols-[1.02fr_0.98fr] lg:gap-10 lg:px-10 lg:pb-28 lg:pt-16">
           <div className="max-w-2xl">
-            <p className="inline-flex items-center gap-2 rounded-full border border-violet/15 bg-white/70 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-violet shadow-sm backdrop-blur sm:text-xs">
+            <p className="inline-flex items-center gap-2 rounded-full border border-violet/15 bg-panel/70 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-violet shadow-sm backdrop-blur sm:text-xs">
               <span className="h-1.5 w-1.5 rounded-full bg-violet" aria-hidden="true" />
-              Plataforma social de aprendizaje
+              Fase 4 · Motor de IA
             </p>
 
             <h1 className="mt-6 font-display text-[2.65rem] font-semibold leading-[0.99] tracking-[-0.03em] text-balance sm:text-6xl lg:text-[4.5rem]">
@@ -186,19 +164,35 @@ export function HomePage() {
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <a
-                href="#pilares"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-violet px-6 py-3.5 text-sm font-bold text-white shadow-[0_14px_30px_-12px_rgba(108,77,246,0.8)] transition hover:-translate-y-0.5 hover:bg-violet-dark"
+              {user ? (
+                <Link
+                  to="/ia"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-violet px-6 py-3.5 text-sm font-bold text-white shadow-[0_14px_30px_-12px_rgba(108,77,246,0.8)] transition hover:-translate-y-0.5 hover:bg-violet-dark"
+                >
+                  Abrir estudio de IA
+                </Link>
+              ) : (
+                <Link
+                  to="/register"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-violet px-6 py-3.5 text-sm font-bold text-white shadow-[0_14px_30px_-12px_rgba(108,77,246,0.8)] transition hover:-translate-y-0.5 hover:bg-violet-dark"
+                >
+                  Crear mi cuenta
+                </Link>
+              )}
+              <Link
+                to={user ? '/conocimiento' : '/explorar'}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-ink/15 bg-panel/60 px-6 py-3.5 text-sm font-bold text-ink backdrop-blur transition hover:border-ink/30 hover:bg-panel"
               >
-                Conocer los pilares
-                <span aria-hidden="true">↓</span>
-              </a>
-              <a
-                href="#sistema"
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-ink/15 bg-white/60 px-6 py-3.5 text-sm font-bold text-ink backdrop-blur transition hover:border-ink/30 hover:bg-white"
-              >
-                Ver la base técnica
-              </a>
+                {user ? 'Mis documentos' : 'Ver qué viene después'}
+              </Link>
+              {user ? (
+                <Link
+                  to="/avatar"
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-ink/15 bg-panel/60 px-6 py-3.5 text-sm font-bold text-ink backdrop-blur transition hover:border-ink/30 hover:bg-panel"
+                >
+                  Editar avatar
+                </Link>
+              ) : null}
             </div>
 
             <p className="mt-5 flex items-start gap-2 text-xs leading-relaxed text-ink/65 sm:text-sm">
@@ -208,7 +202,8 @@ export function HomePage() {
               >
                 i
               </span>
-              Fase 0 en construcción: todavía no hay cuentas, avatares ni funciones de IA activas.
+              Fase 4 activa: crea tu cuenta, personaliza tu avatar, sube documentos privados y usa
+              explicaciones, quizzes y personajes IA etiquetados como IA.
             </p>
           </div>
 
@@ -273,19 +268,7 @@ export function HomePage() {
             </div>
           </div>
         </section>
-      </main>
-
-      <footer className="relative z-10 border-t border-ink/10">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-7 text-xs text-ink/65 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
-          <p className="font-semibold text-ink/75">Agora · Base técnica Fase 0</p>
-          <p>
-            Nombre provisional · Documentación en{' '}
-            <code className="rounded bg-ink/5 px-1.5 py-0.5 font-mono text-[11px] text-ink/70">
-              docs/
-            </code>
-          </p>
-        </div>
-      </footer>
+      </div>
     </div>
   );
 }

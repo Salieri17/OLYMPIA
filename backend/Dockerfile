@@ -3,9 +3,14 @@ WORKDIR /src
 
 COPY Directory.Build.props Directory.Packages.props ./
 COPY src/Agora.Api/Agora.Api.csproj src/Agora.Api/
+COPY src/Modules/Ai/Agora.Modules.Ai/Agora.Modules.Ai.csproj src/Modules/Ai/Agora.Modules.Ai/
+COPY src/Modules/Avatar/Agora.Modules.Avatar/Agora.Modules.Avatar.csproj src/Modules/Avatar/Agora.Modules.Avatar/
+COPY src/Modules/Identity/Agora.Modules.Identity/Agora.Modules.Identity.csproj src/Modules/Identity/Agora.Modules.Identity/
+COPY src/Modules/Knowledge/Agora.Modules.Knowledge/Agora.Modules.Knowledge.csproj src/Modules/Knowledge/Agora.Modules.Knowledge/
+COPY src/Modules/Profiles/Agora.Modules.Profiles/Agora.Modules.Profiles.csproj src/Modules/Profiles/Agora.Modules.Profiles/
 RUN dotnet restore src/Agora.Api/Agora.Api.csproj
 
-COPY src/Agora.Api/ src/Agora.Api/
+COPY src/ src/
 RUN dotnet publish src/Agora.Api/Agora.Api.csproj \
     --configuration Release \
     --no-restore \

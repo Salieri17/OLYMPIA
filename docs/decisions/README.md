@@ -10,6 +10,11 @@ Registro de decisiones arquitectónicas importantes. Una decisión aceptada no s
 | [0002](0002-comunicacion-frontend-backend.md) | Comunicación frontend-backend por HTTP/JSON en mismo origen | Aceptado |
 | [0003](0003-postgresql-pgvector-y-almacenamiento.md) | PostgreSQL + pgvector, EF Core y S3 para archivos | Aceptado |
 | [0004](0004-proveedores-ia-desacoplados.md) | Capa de IA desacoplada de proveedores y modelos | Aceptado (implementación en Fase 4) |
+| [0005](0005-autenticacion-cookie-y-permisos.md) | Autenticación con cookie de sesión y autorización por permisos | Aceptado |
+| [0006](0006-persistencia-por-modulo.md) | Persistencia y migraciones independientes por módulo | Aceptado |
+| [0007](0007-avatar-modular-por-componentes.md) | Avatar modular por componentes e inventario | Aceptado |
+| [0008](0008-knowledge-engine-privado.md) | Knowledge Engine privado con pgvector y procesamiento asíncrono | Aceptado |
+| [0009](0009-motor-ia-proveedores-y-personajes.md) | Motor de IA desacoplado, contenido validado y personajes canónicos | Aceptado |
 
 ## Plantilla
 

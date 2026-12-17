@@ -42,6 +42,10 @@ Si un comando no se puede ejecutar en el entorno, indícalo expresamente en el i
 
 | Fase | Estado |
 | --- | --- |
-| 0 — Arquitectura y preparación | Completada; pendiente de validación del usuario |
-| 1 — Fundamentos | Bloqueada hasta autorización expresa |
-| 2–9 | No iniciadas |
+| 0 — Arquitectura y preparación | Completada y validada por el usuario |
+| 1 — Fundamentos | Completada y validada por el usuario |
+| 2 — Avatares | Completada y validada por el usuario |
+| 3 — Knowledge Engine | Completada y validada por el usuario |
+| 4 — AI Engine | Completada y validada por el usuario |
+| 5 — Social Feed | Siguiente fase; pendiente de inicio/autorización |
+| 6–9 | No iniciadas |
