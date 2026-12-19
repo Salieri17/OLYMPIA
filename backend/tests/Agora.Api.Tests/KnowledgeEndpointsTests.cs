@@ -193,6 +193,59 @@ public sealed class KnowledgeEndpointsTests
         Assert.Empty(search.Results);
     }
 
+    [Fact]
+    public async Task Processing_RemovesNullCharacters_AndRetryRestartsFailedDocument()
+    {
+        using var factory = new AuthApiFactory();
+        using var client = await CreateAuthenticatedClientAsync(factory, "knowledge.null@example.com");
+
+        var uploaded = await UploadAsync(
+            client,
+            "Texto válido con \0 un byte nulo y \u0001 control que PostgreSQL no acepta.",
+            "con-nulo.txt",
+            "Con nulo");
+        Assert.Equal(HttpStatusCode.Created, uploaded.StatusCode);
+        var document = await uploaded.Content.ReadFromJsonAsync<KnowledgeDocumentResponse>();
+        Assert.NotNull(document);
+        await ProcessAsync(factory, document.Id);
+        var processed = await client.GetFromJsonAsync<KnowledgeDocumentResponse>(
+            $"/api/knowledge/documents/{document.Id}");
+        Assert.NotNull(processed);
+        Assert.Equal("ready", processed.Status);
+        Assert.True(processed.ChunkCount >= 1);
+
+        var searchResponse = await client.PostAsJsonAsync(
+            "/api/knowledge/search",
+            new SearchKnowledgeRequest("Texto valido", 5));
+        var search = await searchResponse.Content.ReadFromJsonAsync<SearchKnowledgeResponse>();
+        Assert.NotNull(search);
+        Assert.NotEmpty(search.Results);
+        Assert.DoesNotContain('\0', search.Results[0].Content);
+
+        var failingUpload = await UploadAsync(client, "   ", "vacio.txt", null);
+        var failingDocument = await failingUpload.Content.ReadFromJsonAsync<KnowledgeDocumentResponse>();
+        Assert.NotNull(failingDocument);
+        await ProcessAsync(factory, failingDocument.Id);
+        var failed = await client.GetFromJsonAsync<KnowledgeDocumentResponse>(
+            $"/api/knowledge/documents/{failingDocument.Id}");
+        Assert.NotNull(failed);
+        Assert.Equal("failed", failed.Status);
+
+        var retry = await client.PostAsync($"/api/knowledge/documents/{failingDocument.Id}/retry", null);
+        Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
+        var retried = await retry.Content.ReadFromJsonAsync<KnowledgeDocumentResponse>();
+        Assert.NotNull(retried);
+        Assert.Equal("pending", retried.Status);
+        Assert.Null(retried.FailureReason);
+
+        var readyUpload = await UploadAsync(client, "Contenido suficiente para indexar sin problemas.", "listo.txt", null);
+        var readyDocument = await readyUpload.Content.ReadFromJsonAsync<KnowledgeDocumentResponse>();
+        Assert.NotNull(readyDocument);
+        await ProcessAsync(factory, readyDocument.Id);
+        var conflict = await client.PostAsync($"/api/knowledge/documents/{readyDocument.Id}/retry", null);
+        Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
+    }
+
     private static async Task<HttpClient> CreateAuthenticatedClientAsync(AuthApiFactory factory, string email)
     {
         var client = factory.CreateClient(new WebApplicationFactoryClientOptions

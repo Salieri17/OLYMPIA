@@ -9,7 +9,7 @@ La fuente de verdad de visión, decisiones definitivas y alcance de cada fase es
 | 2 | Avatares: modelo de personaje, componentes modulares, inventario, equipamiento, catálogo inicial, persistencia, animaciones | Completada y validada por el usuario | [Fase 2](../implementation/phase-2.md) |
 | 3 | Knowledge Engine: subida, extracción, procesamiento asíncrono, fragmentación, embeddings, búsqueda semántica, permisos y aislamiento | Completada y validada por el usuario | [Fase 3](../implementation/phase-3.md) |
 | 4 | AI Engine: abstracción de proveedores, generación, quizzes, explicaciones, validación, personajes IA, memoria, relaciones, identidad visual | Completada y validada por el usuario | [Fase 4](../implementation/phase-4.md) |
-| 5 | Social Feed: «Para ti», «Siguiendo», publicaciones, comentarios, reacciones, seguidores, interacciones IA, personalización | Siguiente fase; pendiente de inicio/autorización | — |
+| 5 | Social Feed: «Para ti», «Siguiendo», publicaciones, comentarios, reacciones, seguidores, interacciones IA, personalización | Completada; pendiente de validación del usuario | [Fase 5](../implementation/phase-5.md) |
 | 6 | Learning Engine: evaluaciones, respuestas, dominio conceptual, mapa de conocimiento, recomendaciones, repaso, estadísticas | No iniciada | — |
 | 7 | Comunidad y reputación: quizzes de usuarios, colecciones, moderación, reputación, XP, logros, rangos | No iniciada | — |
 | 8 | Economía: coins, ledger, recompensas, tienda oficial, inventario, desbloqueos | No iniciada | — |

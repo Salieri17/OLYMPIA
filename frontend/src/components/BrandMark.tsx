@@ -10,11 +10,11 @@ export function BrandMark({ className }: BrandMarkProps) {
       aria-hidden="true"
       focusable="false"
     >
-      <rect width="40" height="40" rx="13" fill="#6C4DF6" />
+      <rect width="40" height="40" rx="13" fill="#2563EB" />
       <path
         d="M11.5 28 20 10l8.5 18"
         fill="none"
-        stroke="#F8F5EE"
+        stroke="#FFFFFF"
         strokeWidth="3.4"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -22,11 +22,11 @@ export function BrandMark({ className }: BrandMarkProps) {
       <path
         d="M15.5 22.5h9"
         fill="none"
-        stroke="#F8F5EE"
+        stroke="#FFFFFF"
         strokeWidth="3"
         strokeLinecap="round"
       />
-      <circle cx="28" cy="12" r="3.4" fill="#C8F169" />
+      <circle cx="28" cy="12" r="3.4" fill="#BFDBFE" />
     </svg>
   );
 }

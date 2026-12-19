@@ -5,7 +5,8 @@ import { AiStudioPage } from '../pages/AiStudioPage';
 import { AvatarEditorPage } from '../pages/AvatarEditorPage';
 import { ComingSoonPage } from '../pages/ComingSoonPage';
 import { ErrorPage } from '../pages/ErrorPage';
-import { HomePage } from '../pages/HomePage';
+import { ExplorePage } from '../pages/ExplorePage';
+import { HomeRoute } from '../pages/HomeRoute';
 import { KnowledgePage } from '../pages/KnowledgePage';
 import { LoginPage } from '../pages/LoginPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
@@ -18,7 +19,7 @@ export const router = createBrowserRouter([
     element: <AppLayout />,
     errorElement: <ErrorPage />,
     children: [
-      { index: true, element: <HomePage /> },
+      { index: true, element: <HomeRoute /> },
       { path: 'login', element: <LoginPage /> },
       { path: 'register', element: <RegisterPage /> },
       {
@@ -56,11 +57,9 @@ export const router = createBrowserRouter([
       {
         path: 'explorar',
         element: (
-          <ComingSoonPage
-            title="Explorar conocimiento"
-            description="Descubrir publicaciones, quizzes y fuentes autorizadas con controles de privacidad y procedencia."
-            phase="Fases 3 y 5"
-          />
+          <RequireAuth>
+            <ExplorePage />
+          </RequireAuth>
         ),
       },
       {

@@ -145,7 +145,7 @@ function AvatarEditor({ catalog, initialState }: EditorProps) {
       <aside className="rounded-[2rem] border border-ink/10 bg-panel/85 p-6 shadow-soft lg:sticky lg:top-24 sm:p-8">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet">Vista previa</p>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent-text">Vista previa</p>
             <h2 className="mt-1 font-display text-2xl font-semibold tracking-tight">Tu personaje</h2>
           </div>
           <span className="rounded-full border border-ink/10 bg-paper/70 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-ink/60">
@@ -153,7 +153,7 @@ function AvatarEditor({ catalog, initialState }: EditorProps) {
           </span>
         </div>
 
-        <div className="mt-4 rounded-[1.75rem] bg-[radial-gradient(circle_at_50%_20%,rgba(108,77,246,0.22),transparent_65%)] px-2 py-4">
+        <div className="mt-4 rounded-[1.75rem] bg-[radial-gradient(circle_at_50%_20%,rgba(37,99,235,0.10),transparent_65%)] px-2 py-4">
           <AvatarPreview
             bodyCode={codeOf(draft.bodyItemId) ?? 'body-round'}
             faceCode={codeOf(draft.faceItemId) ?? 'face-smile'}
@@ -266,7 +266,7 @@ function AvatarEditor({ catalog, initialState }: EditorProps) {
                   }}
                   className={`rounded-full px-3.5 py-2 text-xs font-bold transition ${
                     draft.animation === animation
-                      ? 'bg-violet text-white'
+                      ? 'bg-accent text-white'
                       : 'border border-ink/15 bg-paper/60 text-ink/75 hover:border-ink/30'
                   }`}
                 >
@@ -281,11 +281,11 @@ function AvatarEditor({ catalog, initialState }: EditorProps) {
       <section className="rounded-[2rem] border border-ink/10 bg-panel/85 p-6 shadow-soft sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet">Inventario modular</p>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent-text">Inventario modular</p>
             <h2 className="mt-1 font-display text-3xl font-semibold tracking-tight">Personaliza por piezas</h2>
           </div>
           {isDirty ? (
-            <span className="rounded-full border border-coral/40 bg-coral/10 px-3 py-1 text-[11px] font-bold text-ink">
+            <span className="rounded-full border border-danger/40 bg-danger/10 px-3 py-1 text-[11px] font-bold text-ink">
               Cambios sin guardar
             </span>
           ) : null}
@@ -321,7 +321,7 @@ function AvatarEditor({ catalog, initialState }: EditorProps) {
           {generalError ? (
             <p
               role="alert"
-              className="mb-4 rounded-2xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm font-semibold text-ink"
+              className="mb-4 rounded-2xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm font-semibold text-ink"
             >
               {generalError}
             </p>
@@ -335,7 +335,7 @@ function AvatarEditor({ catalog, initialState }: EditorProps) {
                 onClick={() => clearOptionalSlot(activeSlot)}
                 className={`rounded-2xl border p-4 text-left transition ${
                   draft[slotFields[activeSlot]] === null
-                    ? 'border-violet bg-violet/10'
+                    ? 'border-accent bg-accent/10'
                     : 'border-ink/10 bg-paper/50 hover:border-ink/25'
                 }`}
               >
@@ -359,7 +359,7 @@ function AvatarEditor({ catalog, initialState }: EditorProps) {
                   onClick={() => selectItem(item)}
                   className={`rounded-2xl border p-4 text-left transition ${
                     selected
-                      ? 'border-violet bg-violet/10'
+                      ? 'border-accent bg-accent/10'
                       : owned
                         ? 'border-ink/10 bg-paper/50 hover:border-ink/25'
                         : 'cursor-not-allowed border-dashed border-ink/15 bg-ink/5 opacity-65'
@@ -372,7 +372,7 @@ function AvatarEditor({ catalog, initialState }: EditorProps) {
                         Bloqueado
                       </span>
                     ) : selected ? (
-                      <span className="rounded-full bg-violet px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                      <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
                         Equipado
                       </span>
                     ) : null}
@@ -415,7 +415,7 @@ function AvatarEditor({ catalog, initialState }: EditorProps) {
               type="button"
               onClick={handleSave}
               disabled={!isDirty || mutation.isPending}
-              className="rounded-full bg-violet px-5 py-2.5 text-sm font-bold text-white transition hover:bg-violet-dark disabled:cursor-not-allowed disabled:opacity-55"
+              className="rounded-full bg-accent px-5 py-2.5 text-sm font-bold text-white transition hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-55"
             >
               {mutation.isPending ? 'Guardando…' : 'Guardar apariencia'}
             </button>
@@ -445,7 +445,7 @@ export function AvatarEditorPage() {
   return (
     <section className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
       <div className="mb-8">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet">Fase 2 · Avatares</p>
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent-text">Fase 2 · Avatares</p>
         <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight sm:text-5xl">
           Editor de avatar
         </h1>
@@ -471,7 +471,7 @@ export function AvatarEditorPage() {
           </div>
         </div>
       ) : isError || !catalogQuery.data || !stateQuery.data ? (
-        <div className="rounded-[2rem] border border-coral/40 bg-panel/85 p-8 shadow-card" role="alert">
+        <div className="rounded-[2rem] border border-danger/40 bg-panel/85 p-8 shadow-card" role="alert">
           <h2 className="font-display text-3xl font-semibold tracking-tight">No pudimos cargar tu avatar.</h2>
           <p className="mt-3 text-sm leading-relaxed text-ink-soft">
             Comprueba la conexión con la API e inténtalo de nuevo.
@@ -482,7 +482,7 @@ export function AvatarEditorPage() {
               void catalogQuery.refetch();
               void stateQuery.refetch();
             }}
-            className="mt-6 rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-cream transition hover:bg-violet"
+            className="mt-6 rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-cream transition hover:bg-accent hover:text-white"
           >
             Reintentar
           </button>

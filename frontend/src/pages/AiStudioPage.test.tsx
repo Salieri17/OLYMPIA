@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RequireAuth } from '../features/auth/RequireAuth';
@@ -107,8 +107,8 @@ describe('AiStudioPage', () => {
             sources: [],
             isAiGenerated: true,
             attribution: 'Contenido generado por IA',
-            provider: 'local-template',
-            model: 'agora-local-template-v1',
+            provider: 'local-dialogue',
+            model: 'agora-local-dialogue-v2',
           },
           200,
         );
@@ -175,8 +175,8 @@ describe('AiStudioPage', () => {
             relationship,
             isAiGenerated: true,
             attribution: 'Contenido generado por IA',
-            provider: 'local-template',
-            model: 'agora-local-template-v1',
+            provider: 'local-dialogue',
+            model: 'agora-local-dialogue-v2',
           },
           200,
         );
@@ -196,10 +196,22 @@ describe('AiStudioPage', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
 
-    expect(
-      await screen.findByText('Hola, soy Astra. Me alegra acompañarte con las estrellas.', { selector: 'div' }),
-    ).toBeInTheDocument();
-    expect(await screen.findByText(/1 interacciones/)).toBeInTheDocument();
+    expect(await screen.findByText('Astra está escribiendo…')).toBeInTheDocument();
+    await waitFor(
+      () => {
+        expect(
+          screen.getByText('Hola, soy Astra. Me alegra acompañarte con las estrellas.', { selector: 'div' }),
+        ).toBeInTheDocument();
+      },
+      { timeout: 8000 },
+    );
+    expect(screen.queryByText('Astra está escribiendo…')).not.toBeInTheDocument();
+    await waitFor(
+      () => {
+        expect(screen.getByText(/1 interacciones/)).toBeInTheDocument();
+      },
+      { timeout: 8000 },
+    );
     expect(screen.getByText(/1 recuerdos acotados/)).toBeInTheDocument();
   });
 });

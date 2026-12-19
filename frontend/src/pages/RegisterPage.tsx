@@ -31,7 +31,7 @@ export function RegisterPage() {
   return (
     <section className="mx-auto grid max-w-5xl gap-10 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
       <div>
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet">Fase 1 · Cuentas</p>
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent-text">Fase 1 · Cuentas</p>
         <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
           Crea tu cuenta y empieza a construir tu espacio.
         </h1>
@@ -46,7 +46,7 @@ export function RegisterPage() {
           {generalError ? (
             <p
               role="alert"
-              className="rounded-2xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm font-semibold text-ink"
+              className="rounded-2xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm font-semibold text-ink"
             >
               {generalError}
             </p>
@@ -67,7 +67,7 @@ export function RegisterPage() {
               onChange={(event) => setDisplayName(event.target.value)}
               aria-invalid={fieldErrors.displayName ? true : undefined}
               aria-describedby={fieldErrors.displayName ? 'register-display-name-error' : undefined}
-              className="mt-2 w-full rounded-2xl border border-ink/15 bg-paper/60 px-4 py-3 text-sm text-ink outline-none transition placeholder:text-ink/40 focus:border-violet"
+              className="mt-2 w-full rounded-2xl border border-ink/15 bg-paper/60 px-4 py-3 text-sm text-ink outline-none transition placeholder:text-ink/40 focus:border-accent"
               placeholder="Cómo quieres que te vean"
             />
             {fieldErrors.displayName ? (
@@ -90,7 +90,7 @@ export function RegisterPage() {
               onChange={(event) => setEmail(event.target.value)}
               aria-invalid={fieldErrors.email ? true : undefined}
               aria-describedby={fieldErrors.email ? 'register-email-error' : undefined}
-              className="mt-2 w-full rounded-2xl border border-ink/15 bg-paper/60 px-4 py-3 text-sm text-ink outline-none transition placeholder:text-ink/40 focus:border-violet"
+              className="mt-2 w-full rounded-2xl border border-ink/15 bg-paper/60 px-4 py-3 text-sm text-ink outline-none transition placeholder:text-ink/40 focus:border-accent"
               placeholder="tu@correo.com"
             />
             {fieldErrors.email ? (
@@ -115,7 +115,7 @@ export function RegisterPage() {
               onChange={(event) => setPassword(event.target.value)}
               aria-invalid={fieldErrors.password ? true : undefined}
               aria-describedby={fieldErrors.password ? 'register-password-error' : 'register-password-hint'}
-              className="mt-2 w-full rounded-2xl border border-ink/15 bg-paper/60 px-4 py-3 text-sm text-ink outline-none transition placeholder:text-ink/40 focus:border-violet"
+              className="mt-2 w-full rounded-2xl border border-ink/15 bg-paper/60 px-4 py-3 text-sm text-ink outline-none transition placeholder:text-ink/40 focus:border-accent"
               placeholder="Mínimo 8 caracteres"
             />
             {fieldErrors.password ? (
@@ -132,14 +132,14 @@ export function RegisterPage() {
           <button
             type="submit"
             disabled={registerMutation.isPending}
-            className="w-full rounded-full bg-violet px-6 py-3.5 text-sm font-bold text-white shadow-[0_14px_30px_-12px_rgba(108,77,246,0.8)] transition hover:bg-violet-dark disabled:cursor-not-allowed disabled:opacity-65"
+            className="w-full rounded-full bg-accent px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-65"
           >
             {registerMutation.isPending ? 'Creando cuenta…' : 'Crear mi cuenta'}
           </button>
 
           <p className="text-center text-sm text-ink-soft">
             ¿Ya tienes cuenta?{' '}
-            <Link to="/login" className="font-bold text-violet underline-offset-4 hover:underline">
+            <Link to="/login" className="font-bold text-accent-text underline-offset-4 hover:underline">
               Iniciar sesión
             </Link>
           </p>

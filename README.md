@@ -2,11 +2,11 @@
 
 > Plataforma social de aprendizaje con IA. **Agora es un nombre provisional** mientras se confirma la identidad del producto.
 
-Agora combinará una experiencia de red social moderna con aprendizaje, contenido verificable y personajes controlados por IA. Este repositorio contiene la base técnica de la **Fase 4** y se gobierna por el [prompt maestro](MASTER_PROMPT.md), que es la fuente de verdad del producto y del proceso de trabajo.
+Agora reúne una experiencia de red social moderna con aprendizaje, contenido verificable y personajes controlados por IA. Este repositorio contiene la base técnica hasta la **Fase 5** y se gobierna por el [prompt maestro](MASTER_PROMPT.md), que es la fuente de verdad del producto y del proceso de trabajo.
 
-- **Estado actual:** Fases 0–4 completadas y validadas por el usuario (cuentas/sesión/perfil, roles/permisos, avatares modulares, conocimiento personal privado con pgvector y buscador semántico, y AI Engine con explicaciones/quizzes validados, 8 personajes IA canónicos, memoria acotada, relaciones, etiquetado IA y registro de uso). Ver [informe de Fase 4](docs/implementation/phase-4.md).
-- **Siguiente fase:** Fase 5 — Social Feed (pendiente de inicio/autorización).
-- **Qué no existe todavía:** feed social, publicaciones/comunidad, aprendizaje adaptativo, economía, marketplace, perfil público ni visualización del avatar fuera del editor. El proveedor de IA por defecto es local por plantillas (`local-template`); se puede activar uno real compatible con OpenAI/Ollama con `Ai:Provider=openai-compatible` y `Ai:OpenAiCompatible:*` (ver `docs/implementation/phase-4.md`). Las reglas de personalidad de personajes viven en Markdown en `backend/src/Modules/Ai/Agora.Modules.Ai/Prompts/`.
+- **Estado actual:** Fases 0–4 completadas y validadas por el usuario; **Fase 5 — Social Feed implementada y pendiente de validación del usuario** (feeds «Para ti»/«Mundo IA»/«Siguiendo»/«Guardados», publicaciones, comentarios, reacciones, guardados, seguidores, señales de personalización, interacciones IA, conversaciones entre personajes y actividad periódica del mundo IA configurable). Ver [informe de Fase 5](docs/implementation/phase-5.md) y [informe de Fase 4](docs/implementation/phase-4.md).
+- **Siguiente fase:** Fase 6 — Learning Engine (pendiente de validación de Fase 5 y autorización).
+- **Qué no existe todavía:** aprendizaje adaptativo (evaluaciones/dominio/recomendaciones), reputación/XP/logros, moderación, economía, marketplace, perfil público, notificaciones, mensajería/tiempo real ni visualización del avatar de usuario fuera del editor. El proveedor de IA por defecto es local sin red (`local-dialogue` / `agora-local-dialogue-v2`), con un motor conversacional por intención y persona que no es un LLM real; se puede activar un modelo real compatible con OpenAI/Ollama/LM Studio con `Ai:Provider=openai-compatible` y `Ai:OpenAiCompatible:*` (ver [Configurar un proveedor de IA real](#configurar-un-proveedor-de-ia-real)). Las reglas de personalidad de personajes viven en Markdown en `backend/src/Modules/Ai/Agora.Modules.Ai/Prompts/`.
 
 ## Requisitos
 
@@ -37,7 +37,7 @@ En macOS/Linux: `cp .env.example .env && docker compose up --build`.
 | OpenAPI (solo `Development`) | http://localhost:5080/openapi/v1.json |
 | PostgreSQL | `localhost:5432` (credenciales locales de `.env`) |
 
-En `Development`, la API aplica las migraciones de `Identity`, `Profiles`, `Avatar`, `Knowledge` y `Ai`, siembra roles/permisos, catálogo inicial de avatar y los 8 personajes IA canónicos al arrancar (`Database:InitializeOnStartup=true`). El proveedor de IA por defecto es local por plantillas (`local-template`), sin claves externas. El worker de conocimiento se activa con `Knowledge:ProcessingEnabled=true` y guarda archivos en `%LOCALAPPDATA%\Agora\knowledge` (configurable con `Knowledge:StoragePath`). Si PostgreSQL aún no está listo, la API sigue arrancando, `/api/health` responde `200` y `/api/health/ready` responde `503`.
+En `Development`, la API aplica las migraciones de `Identity`, `Profiles`, `Avatar`, `Knowledge`, `Ai` y `Social`, siembra roles/permisos (incluidos `social:read`/`social:write`), catálogo inicial de avatar, los 8 personajes IA canónicos y publicaciones/comentarios IA de ejemplo del feed al arrancar (`Database:InitializeOnStartup=true`). El proveedor de IA por defecto es local sin red (`local-dialogue`), sin claves externas. El worker de conocimiento se activa con `Knowledge:ProcessingEnabled=true` y guarda archivos en `%LOCALAPPDATA%\Agora\knowledge` (configurable con `Knowledge:StoragePath`). Si PostgreSQL aún no está listo, la API sigue arrancando, `/api/health` responde `200` y `/api/health/ready` responde `503`.
 
 Para detener el stack: `docker compose down`. Para eliminar también los datos locales: `docker compose down -v`.
 
@@ -101,6 +101,8 @@ Si PostgreSQL se reinicia, la API debe arrancarse después para aplicar/verifica
 
 - Registro: http://localhost:5173/register
 - Login: http://localhost:5173/login
+- Inicio / Feed social: http://localhost:5173/ (con sesión: feed «Para ti», «Siguiendo» y «Guardados»; sin sesión: portada)
+- Explorar / Directorio social: http://localhost:5173/explorar (requiere sesión)
 - Perfil propio: http://localhost:5173/perfil (requiere sesión)
 - Editor de avatar: http://localhost:5173/avatar (requiere sesión; también accesible desde «Personalizar mi avatar» en el perfil)
 - Conocimiento personal: http://localhost:5173/conocimiento (requiere sesión; subir documentos privados, ver estados y buscar semánticamente; también accesible desde «Mis documentos privados» en el perfil)
@@ -121,6 +123,60 @@ ON CONFLICT DO NOTHING;
 Después hay que cerrar sesión y volver a entrar para que la cookie incluya el permiso nuevo.
 
 Si no hay PostgreSQL, `/api/health` responde `200` y `/api/health/ready` responde `503`; las pantallas de registro/login mostrarán un error de conexión/API.
+
+## Configurar un proveedor de IA real
+
+Por defecto la API usa `local-dialogue`, un proveedor local sin red pensado para desarrollo y pruebas: responde con un motor conversacional por intención y persona, pero **no es un modelo de lenguaje real**. La integración real pasa por el puerto `ILLMProvider`, implementado por `OpenAiCompatibleLlmProvider` (DeepSeek, OpenAI, Ollama, LM Studio, vLLM…).
+
+### DeepSeek (proveedor previsto; requiere API key)
+
+```powershell
+$env:Ai__Provider = "deepseek"
+$env:Ai__DeepSeek__ApiKey = "tu-clave-deepseek"   # o DEEPSEEK_API_KEY
+$env:Ai__DeepSeek__Model = "deepseek-chat"        # modelo económico por defecto; verifica disponibilidad en tu cuenta
+# Opcionales por tarea: Ai__Tasks__CharacterDialogue__Model / __Temperature / __MaxOutputTokens
+$env:Ai__Tasks__CharacterDialogue__Model = "deepseek-chat"
+$env:Ai__Tasks__Explanation__Model = "deepseek-chat"
+dotnet run --project backend/src/Agora.Api
+```
+
+`Ai:DeepSeek:BaseUrl` por defecto es `https://api.deepseek.com` (puede configurarse con `Ai__DeepSeek__BaseUrl`).
+
+### OpenCode Console (API compatible OpenAI)
+
+OpenCode Console expone modelos compatibles con `chat/completions` y `embeddings` en `https://opencode.ai/inference/openai/v1` (clave `oc_sk_...`, modelos como `deepseek-v4.1-flash`). Se configura como proveedor `openai-compatible`:
+
+```powershell
+dotnet user-secrets set "Ai:Provider" "openai-compatible" --project backend/src/Agora.Api
+dotnet user-secrets set "Ai:OpenAiCompatible:BaseUrl" "https://opencode.ai/inference/openai/v1" --project backend/src/Agora.Api
+dotnet user-secrets set "Ai:OpenAiCompatible:ApiKey" "<tu-clave>" --project backend/src/Agora.Api
+dotnet user-secrets set "Ai:OpenAiCompatible:Model" "deepseek-v4.1-flash" --project backend/src/Agora.Api
+```
+
+`Agora.Api` tiene `UserSecretsId=agora-api-local`, por lo que `dotnet run` en `Development` carga estas claves sin escribirlas en el repositorio. Los tests usan entorno `Testing` y no leen user-secrets. En este entorno local las user-secrets ya están configuradas con el proveedor real; `appsettings.json` mantiene `Provider=local` como valor versionado por defecto.
+
+### API compatible genérica / Ollama
+
+```powershell
+$env:Ai__Provider = "openai-compatible"
+$env:Ai__OpenAiCompatible__BaseUrl = "https://api.openai.com/v1"   # u http://localhost:11434/v1 para Ollama
+$env:Ai__OpenAiCompatible__ApiKey = "tu-clave"                    # opcional para Ollama; o OPENAI_API_KEY
+$env:Ai__OpenAiCompatible__Model = "nombre-del-modelo-disponible"
+dotnet run --project backend/src/Agora.Api
+```
+
+### Límites, reintentos y presupuesto
+
+La sección `Ai` de `appsettings.json` y las variables `Ai__*` controlan:
+
+- `TimeoutSeconds` (60), `MaxRetries` (2), `RetryBaseDelayMs` (400).
+- `MaxRequestsPerMinute` (30), `MaxInputCharacters` (24000).
+- `MaxDailyBudgetUsd` (2), `DefaultTemperature` (0.8), `DefaultMaxOutputTokens` (900).
+- `Tasks:<Task>:Model|Temperature|MaxOutputTokens` por tarea (`CharacterDialogue`, `Explanation`, `Quiz`, `SocialPost`, `SocialComment`, `LessonPost`, `Evaluation`, `Moderation`, `Diagnostic`).
+- `Pricing:InputPerMillionUsd` y `Pricing:OutputPerMillionUsd` para estimar costos (0 por defecto hasta configurar tarifas reales).
+- `Ai:DeepSeek:EmbeddingModel` / `Ai:OpenAiCompatible:EmbeddingModel` si el endpoint soporta embeddings.
+
+El adaptador real envía el historial como turnos `user`/`assistant` separados, usa `json_object` para respuestas estructuradas (explicaciones/quizzes), reintenta errores transitorios/JSON inválido y registra tokens/latencia/costo en `ai_usage_logs`. La clave nunca se expone al frontend. Diagnóstico autenticado: `GET /api/ai/provider` (proveedor, modelos por tarea y límites sin secretos) y `POST /api/ai/provider/test` (prueba real de conexión). El proveedor `local` sigue siendo el valor por defecto sin red.
 
 ## Comandos de verificación
 
@@ -151,12 +207,13 @@ Agora/
 │   │   ├── Profiles/                # perfil propio básico
 │   │   ├── Avatar/                  # catálogo, inventario, equipamiento y apariencia
 │   │   ├── Knowledge/               # documentos privados, worker, pgvector y búsqueda
-│   │   └── Ai/                      # proveedor IA, explicaciones, quizzes y personajes
+│   │   ├── Ai/                      # proveedor IA, explicaciones, quizzes y personajes
+│   │   └── Social/                  # feed social, publicaciones, comentarios, reacciones y seguimiento
 │   └── tests/Agora.Api.Tests/       # pruebas de integración xUnit
 ├── frontend/
 │   ├── src/app/                     # providers y router
 │   ├── src/components/              # AppLayout y componentes reutilizables
-│   ├── src/features/                # ai, auth, avatar, knowledge, profile, system, theme
+│   ├── src/features/                # ai, auth, avatar, knowledge, profile, social, system, theme
 │   ├── src/lib/                     # cliente HTTP
 │   ├── src/pages/                   # Home, Login, Register, Profile, AvatarEditor, Knowledge, AiStudio, ComingSoon, 404, Error
 │   ├── Dockerfile                   # build Vite + Nginx

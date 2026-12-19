@@ -98,7 +98,11 @@ public sealed class AiCharacterService(
             character.SpeakingStyle,
             character.Greeting,
             relationship.GetLevel(),
-            recentMessages.Select(item => $"{item.Role}: {item.Content}").ToArray(),
+            recentMessages
+                .Select(item => new AiDialogueTurn(
+                    item.Role == AiMessageRole.User ? "user" : "assistant",
+                    item.Content))
+                .ToArray(),
             memories.Select(memory => memory.Summary).ToArray());
         var behaviorPrompt = promptCatalog.GetBehaviorPrompt(character.Code);
         var generationRequest = AiPromptTemplates.BuildCharacterDialogue(
@@ -136,7 +140,8 @@ public sealed class AiCharacterService(
                 generation.Model,
                 stopwatch.ElapsedMilliseconds,
                 validationError ?? "Respuesta inválida.",
-                cancellationToken);
+                cancellationToken,
+                generation.CostEstimateUsd);
             return AiResult<ChatResponse>.BadGateway(
                 "La respuesta del personaje no superó la validación.");
         }
@@ -175,7 +180,7 @@ public sealed class AiCharacterService(
             (int)Math.Min(stopwatch.ElapsedMilliseconds, int.MaxValue),
             generation.InputUnits,
             generation.OutputUnits,
-            0m,
+            generation.CostEstimateUsd,
             null,
             now));
         await repository.SaveChangesAsync(cancellationToken);
@@ -224,7 +229,8 @@ public sealed class AiCharacterService(
         string model,
         long latencyMs,
         string error,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        decimal costEstimateUsd = 0m)
     {
         repository.AddUsageLog(new AiUsageLog(
             Guid.NewGuid(),
@@ -236,14 +242,16 @@ public sealed class AiCharacterService(
             (int)Math.Min(latencyMs, int.MaxValue),
             0,
             0,
-            0m,
+            costEstimateUsd,
             error,
             timeProvider.GetUtcNow()));
         await repository.SaveChangesAsync(cancellationToken);
     }
 
-    private static CharacterResponse MapCharacter(AiCharacter character) =>
-        new(
+    private static CharacterResponse MapCharacter(AiCharacter character)
+    {
+        var visual = CharacterVisualDefaults.Resolve(character.Code, character);
+        return new(
             character.Id,
             character.Code,
             character.Name,
@@ -255,22 +263,23 @@ public sealed class AiCharacterService(
             character.Greeting,
             character.CanonicalRelations,
             character.VisualShape,
-            character.AccentColor,
-            character.SecondaryColor,
+            CharacterVisualDefaults.IsValidHexColor(character.AccentColor) ? character.AccentColor : visual.BodyColor,
+            CharacterVisualDefaults.IsValidHexColor(character.SecondaryColor) ? character.SecondaryColor : visual.OutfitColor,
             character.Motif,
-            character.Age,
-            character.BodyCode,
-            character.FaceCode,
-            character.OutfitCode,
-            character.HatCode,
-            character.AccessoryCode,
-            character.BackpackCode,
-            character.EffectCode,
-            character.BodyColor,
-            character.OutfitColor,
-            character.Material,
-            character.Animation,
+            visual.Age,
+            visual.BodyCode,
+            visual.FaceCode,
+            visual.OutfitCode,
+            visual.HatCode,
+            visual.AccessoryCode,
+            visual.BackpackCode,
+            visual.EffectCode,
+            visual.BodyColor,
+            visual.OutfitColor,
+            visual.Material,
+            visual.Animation,
             true);
+    }
 
     private static RelationshipResponse MapRelationship(AiCharacterRelationship? relationship) =>
         relationship is null

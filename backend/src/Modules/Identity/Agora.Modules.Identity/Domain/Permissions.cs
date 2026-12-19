@@ -18,11 +18,19 @@ public static class Permissions
     public const string KnowledgeUpdate = "knowledge:update";
     public const string AiRead = "ai:read";
     public const string AiUse = "ai:use";
+    public const string SocialRead = "social:read";
+    public const string SocialWrite = "social:write";
     public const string AdminUsersRead = "admin:users:read";
 
     public static readonly IReadOnlyList<string> Member =
-        [ProfileRead, ProfileUpdate, AvatarRead, AvatarUpdate, KnowledgeRead, KnowledgeUpdate, AiRead, AiUse];
+    [
+        ProfileRead, ProfileUpdate, AvatarRead, AvatarUpdate, KnowledgeRead, KnowledgeUpdate,
+        AiRead, AiUse, SocialRead, SocialWrite,
+    ];
 
     public static readonly IReadOnlyList<string> Admin =
-        [ProfileRead, ProfileUpdate, AvatarRead, AvatarUpdate, KnowledgeRead, KnowledgeUpdate, AiRead, AiUse, AdminUsersRead];
+    [
+        ProfileRead, ProfileUpdate, AvatarRead, AvatarUpdate, KnowledgeRead, KnowledgeUpdate,
+        AiRead, AiUse, SocialRead, SocialWrite, AdminUsersRead,
+    ];
 }

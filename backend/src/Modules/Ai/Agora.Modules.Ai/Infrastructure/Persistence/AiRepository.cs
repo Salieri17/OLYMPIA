@@ -99,6 +99,14 @@ internal sealed class AiRepository(AiDbContext dbContext) : IAiRepository
 
     public void AddUsageLog(AiUsageLog log) => dbContext.UsageLogs.Add(log);
 
+    public async Task<IReadOnlyList<AiUsageLog>> GetUsageLogsSinceAsync(
+        DateTimeOffset since,
+        CancellationToken cancellationToken) =>
+        await dbContext.UsageLogs
+            .AsNoTracking()
+            .Where(log => log.CreatedAt >= since)
+            .ToListAsync(cancellationToken);
+
     public Task SaveChangesAsync(CancellationToken cancellationToken) =>
         dbContext.SaveChangesAsync(cancellationToken);
 }

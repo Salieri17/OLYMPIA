@@ -1,9 +1,13 @@
+using System.Diagnostics;
 using System.Security.Claims;
 using Agora.Modules.Ai.Application.Abstractions;
 using Agora.Modules.Ai.Application.Characters;
 using Agora.Modules.Ai.Application.Common;
+using Agora.Modules.Ai.Application.Configuration;
 using Agora.Modules.Ai.Application.Content;
 using Agora.Modules.Ai.Application.Contracts;
+using Agora.Modules.Ai.Application.Llm;
+using Agora.Modules.Ai.Application.Social;
 using Agora.Modules.Ai.Infrastructure.Persistence;
 using Agora.Modules.Ai.Infrastructure.Providers;
 using Agora.Modules.Identity.Domain;
@@ -30,36 +34,92 @@ public static class AiApiExtensions
         services.AddScoped<IAiRepository, AiRepository>();
         services.AddScoped<AiContentService>();
         services.AddScoped<AiCharacterService>();
+        services.AddScoped<IAiSocialTextService, AiSocialTextService>();
         services.AddSingleton<ICharacterPromptCatalog>(new FileCharacterPromptCatalog(
             Path.Combine(AppContext.BaseDirectory, "Prompts")));
 
-        var providerName = configuration["Ai:Provider"] ?? "local";
-        if (providerName.Equals("openai-compatible", StringComparison.OrdinalIgnoreCase))
+        var aiOptions = configuration.GetSection("Ai").Get<AiOptions>() ?? new AiOptions();
+        aiOptions.Provider = (aiOptions.Provider ?? "local").Trim().ToLowerInvariant();
+        if (aiOptions.Provider is not ("local" or "deepseek" or "openai-compatible"))
         {
-            var baseUrl = configuration["Ai:OpenAiCompatible:BaseUrl"]
-                ?? throw new InvalidOperationException(
-                    "Configura Ai:OpenAiCompatible:BaseUrl cuando Ai:Provider es openai-compatible.");
-            services.AddHttpClient<ITextGenerationProvider, OpenAiCompatibleTextGenerationProvider>((serviceProvider, client) =>
-            {
-                var config = serviceProvider.GetRequiredService<IConfiguration>();
-                var normalizedBaseUrl = baseUrl.EndsWith('/') ? baseUrl : baseUrl + "/";
-                client.BaseAddress = new Uri(normalizedBaseUrl);
-                var apiKey = config["Ai:OpenAiCompatible:ApiKey"];
-                if (!string.IsNullOrWhiteSpace(apiKey))
-                {
-                    client.DefaultRequestHeaders.Authorization =
-                        new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey);
-                }
+            throw new InvalidOperationException(
+                $"Proveedor de IA no soportado: '{aiOptions.Provider}'. Usa 'local', 'deepseek' u 'openai-compatible'.");
+        }
 
-                client.Timeout = TimeSpan.FromSeconds(60);
-            });
+        if (aiOptions.Provider == "deepseek")
+        {
+            if (string.IsNullOrWhiteSpace(aiOptions.DeepSeek.BaseUrl))
+            {
+                aiOptions.DeepSeek.BaseUrl = "https://api.deepseek.com";
+            }
+
+            if (string.IsNullOrWhiteSpace(aiOptions.DeepSeek.ApiKey))
+            {
+                aiOptions.DeepSeek.ApiKey = Environment.GetEnvironmentVariable("DEEPSEEK_API_KEY");
+            }
+
+            if (string.IsNullOrWhiteSpace(aiOptions.DeepSeek.ApiKey))
+            {
+                throw new InvalidOperationException(
+                    "Configura Ai:DeepSeek:ApiKey (o la variable DEEPSEEK_API_KEY) para usar el proveedor DeepSeek.");
+            }
+
+            EnsureModelConfigured(aiOptions, "DeepSeek");
+        }
+        else if (aiOptions.Provider == "openai-compatible")
+        {
+            if (string.IsNullOrWhiteSpace(aiOptions.OpenAiCompatible.BaseUrl))
+            {
+                throw new InvalidOperationException(
+                    "Configura Ai:OpenAiCompatible:BaseUrl cuando Ai:Provider es openai-compatible.");
+            }
+
+            if (string.IsNullOrWhiteSpace(aiOptions.OpenAiCompatible.ApiKey))
+            {
+                aiOptions.OpenAiCompatible.ApiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY");
+            }
+
+            EnsureModelConfigured(aiOptions, "OpenAiCompatible");
+        }
+
+        services.AddSingleton<IOptions<AiOptions>>(Options.Create(aiOptions));
+        if (aiOptions.Provider == "local")
+        {
+            services.AddSingleton<ITextGenerationProvider, LocalDialogueTextGenerationProvider>();
         }
         else
         {
-            services.AddSingleton<ITextGenerationProvider, LocalTemplateTextGenerationProvider>();
+            services.AddSingleton<LlmRateLimiter>();
+            services.AddSingleton<LlmDuplicateRequestGuard>();
+            services.AddHttpClient<OpenAiCompatibleLlmProvider>(client =>
+            {
+                client.Timeout = Timeout.InfiniteTimeSpan;
+            });
+            services.AddScoped<ILLMProvider>(serviceProvider => new GuardedLlmProvider(
+                serviceProvider.GetRequiredService<OpenAiCompatibleLlmProvider>(),
+                serviceProvider.GetRequiredService<IOptions<AiOptions>>(),
+                serviceProvider.GetRequiredService<IAiRepository>(),
+                serviceProvider.GetRequiredService<TimeProvider>(),
+                serviceProvider.GetRequiredService<LlmRateLimiter>(),
+                serviceProvider.GetRequiredService<LlmDuplicateRequestGuard>(),
+                serviceProvider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<GuardedLlmProvider>>()));
+            services.AddScoped<ITextGenerationProvider, LlmTextGenerationProvider>();
         }
 
         return services;
+    }
+
+    private static void EnsureModelConfigured(AiOptions aiOptions, string sectionName)
+    {
+        var endpoint = aiOptions.Provider == "deepseek" ? aiOptions.DeepSeek : aiOptions.OpenAiCompatible;
+        var hasTaskModel = aiOptions.Tasks.Values.Any(task => !string.IsNullOrWhiteSpace(task.Model));
+        if (string.IsNullOrWhiteSpace(aiOptions.DefaultModel) &&
+            string.IsNullOrWhiteSpace(endpoint.Model) &&
+            !hasTaskModel)
+        {
+            throw new InvalidOperationException(
+                $"Configura un modelo para el proveedor de IA: Ai:{sectionName}:Model, Ai:DefaultModel o Ai:Tasks:<Tarea>:Model.");
+        }
     }
 
     public static IEndpointRouteBuilder MapAiEndpoints(this IEndpointRouteBuilder endpoints)
@@ -181,6 +241,100 @@ public static class AiApiExtensions
             .RequireAuthorization(Permissions.AiUse)
             .WithName("ClearAiCharacterConversation")
             .WithSummary("Borra la conversación, memoria y relación del usuario con un personaje IA.");
+
+        ai.MapGet("/provider", (
+                IOptions<AiOptions> options,
+                IServiceProvider serviceProvider) =>
+            {
+                var value = options.Value;
+                var llmProvider = serviceProvider.GetService<ILLMProvider>();
+                var provider = value.Provider == "local"
+                    ? "local-dialogue"
+                    : llmProvider?.ProviderId ?? value.Provider;
+                return Results.Ok(new AiProviderStatusResponse(
+                    provider,
+                    value.Provider == "local",
+                    value.DefaultModel ?? value.ResolveEndpoint().Model,
+                    llmProvider?.SupportsEmbeddings ?? false,
+                    !string.IsNullOrWhiteSpace(value.ResolveEmbeddingModel()),
+                    value.TimeoutSeconds,
+                    value.MaxRetries,
+                    value.MaxRequestsPerMinute,
+                    value.MaxInputCharacters,
+                    value.MaxDailyBudgetUsd,
+                    value.Tasks
+                        .Where(pair => !string.IsNullOrWhiteSpace(pair.Value.Model))
+                        .ToDictionary(pair => pair.Key, pair => pair.Value.Model!)));
+            })
+            .RequireAuthorization(Permissions.AiRead)
+            .WithName("GetAiProviderStatus")
+            .WithSummary("Muestra el proveedor LLM configurado, modelos por tarea y límites sin exponer claves.");
+
+        ai.MapPost("/provider/test", async (
+                IServiceProvider serviceProvider,
+                CancellationToken cancellationToken) =>
+            {
+                var llmProvider = serviceProvider.GetService<ILLMProvider>();
+                if (llmProvider is null)
+                {
+                    return Results.Ok(new AiProviderTestResponse(
+                        false,
+                        "local-dialogue",
+                        "local",
+                        null,
+                        0,
+                        0,
+                        0,
+                        0m,
+                        0,
+                        "El proveedor local no requiere conexión externa."));
+                }
+
+                var stopwatch = Stopwatch.StartNew();
+                try
+                {
+                    var response = await llmProvider.GenerateResponseAsync(
+                        new LlmRequest(
+                            LlmTaskKind.Diagnostic,
+                            [
+                                new LlmMessage("system", "Eres una prueba de conexión. Responde solo con: OK"),
+                                new LlmMessage("user", "Responde exactamente: OK"),
+                            ],
+                            MaxOutputTokens: 16),
+                        cancellationToken);
+                    stopwatch.Stop();
+                    return Results.Ok(new AiProviderTestResponse(
+                        true,
+                        response.Provider,
+                        response.Model,
+                        response.Content,
+                        (int)Math.Min(stopwatch.ElapsedMilliseconds, int.MaxValue),
+                        response.InputTokens,
+                        response.OutputTokens,
+                        response.EstimatedCostUsd,
+                        response.Attempts,
+                        null));
+                }
+                catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+                {
+                    stopwatch.Stop();
+                    var message = exception is LlmProviderException ? exception.Message : "No se pudo conectar con el proveedor de IA.";
+                    return Results.Ok(new AiProviderTestResponse(
+                        false,
+                        llmProvider.ProviderId,
+                        string.Empty,
+                        null,
+                        (int)Math.Min(stopwatch.ElapsedMilliseconds, int.MaxValue),
+                        0,
+                        0,
+                        0m,
+                        0,
+                        message));
+                }
+            })
+            .RequireAuthorization(Permissions.AiUse)
+            .WithName("TestAiProviderConnection")
+            .WithSummary("Prueba real de conexión con el proveedor LLM configurado.");
 
         return endpoints;
     }

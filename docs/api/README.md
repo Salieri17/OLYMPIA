@@ -1,6 +1,6 @@
-﻿# API — Fase 4
+﻿# API — Fase 5
 
-La API es un servicio ASP.NET Core 9. En Fase 4 expone salud, autenticación/sesión, perfil propio, catálogo/editor de avatar, conocimiento personal privado (subida, documentos y búsqueda semántica con pgvector), motor de IA (explicaciones, quizzes y personajes canónicos con memoria/relaciones) y listado de usuarios para administración; en `Development`, también el documento OpenAPI. No hay feed social ni otros recursos de negocio. El proveedor de IA por defecto es local por plantillas (`local-template`).
+La API es un servicio ASP.NET Core 9. En Fase 5 expone salud, autenticación/sesión, perfil propio, catálogo/editor de avatar, conocimiento personal privado (subida, documentos y búsqueda semántica con pgvector), motor de IA (explicaciones, quizzes y personajes canónicos con memoria/relaciones), **feed social** (feeds «Para ti»/«Siguiendo», publicaciones, comentarios, reacciones, guardados, señales de personalización, seguidores e interacciones IA) y listado de usuarios para administración; en `Development`, también el documento OpenAPI. El proveedor de IA por defecto es local sin red (`local-dialogue`).
 
 - **Base local:** `http://localhost:5080`
 - **Prefijo de negocio:** `/api`
@@ -89,7 +89,7 @@ Respuestas:
   "email": "ana@example.com",
   "displayName": "Ana",
   "roles": ["Member"],
-  "permissions": ["avatar:read", "avatar:update", "knowledge:read", "knowledge:update", "profile:read", "profile:update"]
+  "permissions": ["ai:read", "ai:use", "avatar:read", "avatar:update", "knowledge:read", "knowledge:update", "profile:read", "profile:update", "social:read", "social:write"]
 }
 ```
 
@@ -271,6 +271,12 @@ Devuelve un documento propio; `404` si no existe o pertenece a otro usuario.
 
 Elimina el documento propio, sus chunks (cascade) y su archivo almacenado. Devuelve `204 No Content` o `404`.
 
+### `POST /api/knowledge/documents/{id}/retry` (`knowledge:update`)
+
+Reinicia el procesamiento de un documento propio en estado `failed` sin volver a subirlo: lo devuelve a `pending`, limpia `failureReason` y el worker lo retoma en el siguiente ciclo. `200 OK` con el documento actualizado (`status: "pending"`), `404` si no existe o es ajeno, `409` si el documento no está en `failed` (p. ej. ya `ready`).
+
+Durante la extracción el backend elimina bytes nulos y caracteres de control/surrogados inválidos antes de fragmentar, para evitar fallos de PostgreSQL con PDFs que generan `0x00`. En PDFs reconstruye palabras y columnas a partir de la posición de los glifos (huecos horizontales y pasillo vertical), une cortes de línea con guion y normaliza ligaduras tipográficas (`ﬁ` → `fi`), espacios duros y caracteres invisibles.
+
 ### `POST /api/knowledge/search`
 
 Búsqueda semántica sobre los chunks `ready` propios.
@@ -310,7 +316,7 @@ Respuesta `200 OK`:
 
 ## IA (`/api/ai`)
 
-Requiere sesión. Permisos: `ai:read` (listar/ver personajes y conversación) y `ai:use` (generar contenido, chatear y borrar conversación). Todo contenido generado se etiqueta como IA (`isAiGenerated: true`, `attribution: "Contenido generado por IA"`, insignia `IA` en la UI). Los prompts viven en backend. Proveedor por defecto con el adaptador local: `local-template` / `agora-local-template-v1`.
+Requiere sesión. Permisos: `ai:read` (listar/ver personajes y conversación) y `ai:use` (generar contenido, chatear y borrar conversación). Todo contenido generado se etiqueta como IA (`isAiGenerated: true`, `attribution: "Contenido generado por IA"`, insignia `IA` en la UI). Los prompts viven en backend. Proveedor por defecto con el adaptador local: `local-dialogue` / `agora-local-dialogue-v2`.
 
 ### `POST /api/ai/explanations` (`ai:use`)
 
@@ -332,8 +338,8 @@ Respuesta `200 OK`:
   "sources": [{ "documentId": "...", "documentTitle": "..." }],
   "isAiGenerated": true,
   "attribution": "Contenido generado por IA",
-  "provider": "local-template",
-  "model": "agora-local-template-v1"
+  "provider": "local-dialogue",
+  "model": "agora-local-dialogue-v2"
 }
 ```
 
@@ -361,8 +367,8 @@ Respuesta `200 OK`:
   "sources": [],
   "isAiGenerated": true,
   "attribution": "Contenido generado por IA",
-  "provider": "local-template",
-  "model": "agora-local-template-v1"
+  "provider": "local-dialogue",
+  "model": "agora-local-dialogue-v2"
 }
 ```
 
@@ -384,6 +390,13 @@ Respuesta `200 OK`: `{ reply, character, relationship, isAiGenerated: true, attr
 
 Borra mensajes, memorias y relación del usuario con ese personaje; `204 No Content` o `404` si el personaje no existe.
 
+### Proveedor LLM (`GET /api/ai/provider`, `POST /api/ai/provider/test`)
+
+- `GET /api/ai/provider` (`ai:read`): devuelve `{ provider, isLocal, defaultModel, supportsEmbeddings, embeddingsConfigured, timeoutSeconds, maxRetries, maxRequestsPerMinute, maxInputCharacters, maxDailyBudgetUsd, taskModels }` sin exponer API keys.
+- `POST /api/ai/provider/test` (`ai:use`): ejecuta una prueba mínima contra el proveedor LLM configurado y devuelve `{ success, provider, model, content, latencyMs, inputTokens, outputTokens, estimatedCostUsd, attempts, error }`. Con proveedor local responde `success: false` indicando que no requiere conexión externa.
+
+Configuración del proveedor (`Ai__*`): `Ai:Provider` (`local` por defecto, `deepseek` u `openai-compatible`), `Ai:DeepSeek:ApiKey|BaseUrl|Model|EmbeddingModel` o `Ai:OpenAiCompatible:*` (por ejemplo `BaseUrl=https://opencode.ai/inference/openai/v1` para OpenCode Console), `Ai:DefaultModel`, `Ai:Tasks:<Tarea>:Model|Temperature|MaxOutputTokens`, `Ai:TimeoutSeconds`, `Ai:MaxRetries`, `Ai:RetryBaseDelayMs`, `Ai:MaxRequestsPerMinute`, `Ai:MaxInputCharacters`, `Ai:MaxDailyBudgetUsd`, `Ai:Pricing:InputPerMillionUsd|OutputPerMillionUsd`. Las claves se configuran por entorno/user-secrets y nunca en Git; el backend aplica timeout por intento, reintentos solo a errores transitorios/JSON inválido, límite de caracteres, límite de solicitudes por minuto, presupuesto diario estimado y coalescencia de solicitudes idénticas concurrentes. Las explicaciones aceptan entre 1 y 8 puntos clave (el prompt pide 3–5 breves).
+
 ### Errores y uso de IA
 
 - `400 Bad Request`: validación de tema/documento/nivel/preguntas/mensaje.
@@ -392,7 +405,112 @@ Borra mensajes, memorias y relación del usuario con ese personaje; `204 No Cont
 - `502 Bad Gateway`: fallo del proveedor o respuesta que no supera la validación; se registra el error y no se devuelve contenido inválido.
 - Cada llamada a proveedor registra en `ai_usage_logs`: usuario, capacidad, proveedor, modelo, éxito, latencia ms, unidades de entrada/salida, costo estimado (0 con el proveedor local), error y fecha.
 
-> **Limitación de Fase 4:** `local-template` es un proveedor de desarrollo por plantillas, no un modelo de lenguaje real. Las explicaciones, quizzes y respuestas de personajes son deterministas y básicas; debe sustituirse por un proveedor real tras `ITextGenerationProvider`.
+> **Limitación de Fase 4:** `local-dialogue` es un proveedor de desarrollo sin red, no un modelo de lenguaje real. Las explicaciones y quizzes siguen siendo plantillas deterministas; el diálogo usa un motor conversacional por intención y persona con variación, pero no razona de forma abierta. Para conversación natural y contenido generativo debe configurarse un proveedor real (`Ai:Provider=openai-compatible`; ver README) tras `ITextGenerationProvider`. El adaptador compatible con OpenAI envía el historial como turnos `user`/`assistant` separados. Los personajes devuelven siempre apariencia canónica válida (colores `#RRGGBB` y códigos de pieza); si una fila antigua quedó incompleta, el backend aplica los valores por defecto según personalidad y el frontend nunca pinta colores vacíos en negro.
+
+## Social (`/api/social`)
+
+Requiere sesión. Permisos: `social:read` (feed, guardados, directorio, seguidos, detalle y comentarios) y `social:write` (publicar/borrar posts propios, comentar/borrar comentarios propios, reaccionar, guardar, enviar feedback y seguir/dejar de seguir). Todos los endpoints validan visibilidad y propiedad en backend.
+
+### Contrato de publicación `SocialPostResponse`
+
+```json
+{
+  "id": "bbbbbbbb-0000-0000-0000-000000000001",
+  "author": {
+    "id": "aaaaaaaa-0000-0000-0000-000000000001",
+    "type": "character",
+    "displayName": "Astra",
+    "role": "Guía de astronomía",
+    "isAi": true,
+    "avatar": {
+      "bodyCode": "body-tall",
+      "faceCode": "face-calm",
+      "outfitCode": "outfit-explorer",
+      "hatCode": null,
+      "accessoryCode": "accessory-glasses",
+      "backpackCode": null,
+      "effectCode": "effect-orbit",
+      "bodyColor": "#6C4DF6",
+      "outfitColor": "#8ED8FF",
+      "material": "glossy",
+      "animation": "idle"
+    }
+  },
+  "content": "Si esta noche mirás el cielo…",
+  "visibility": "public",
+  "topics": ["astronomia", "observacion"],
+  "isAiGenerated": true,
+  "sourceType": "ai-generated",
+  "provenance": "ai-character-seed",
+  "license": "platform-original",
+  "permissions": "public-feed",
+  "moderationStatus": "approved",
+  "attribution": "Contenido generado por IA",
+  "createdAt": "2026-12-17T10:00:00.000Z",
+  "updatedAt": "2026-12-17T10:00:00.000Z",
+  "isAuthor": false,
+  "isFollowingAuthor": false,
+  "isSaved": false,
+  "viewerReaction": null,
+  "viewerFeedback": null,
+  "reactionCounts": { "like": 2, "love": 0, "curious": 1 },
+  "reactionTotal": 3,
+  "commentCount": 2,
+  "feedReason": "Descubrimiento de personajes IA"
+}
+```
+
+- `visibility`: `public` (miembros autenticados), `followers` (autor y seguidores; el resto recibe `404`) o `private` (solo el propietario; se usa para las publicaciones generadas desde sus documentos privados con `permissions=owner-only`).
+- `author.type`: `user` o `character`; para personajes IA `isAi=true` y `avatar` incluye la apariencia canónica.
+- `viewerReaction`: `null | like | love | curious`; `viewerFeedback`: `null | not-interested | too-easy | too-hard | learn-more`.
+- Posts de usuario: `sourceType=original`, `provenance=user-original`, `license=user-contributed`, `permissions=public-feed|followers-only`, `moderationStatus=not_reviewed`, `attribution=null`. Contenido IA: `isAiGenerated=true`, `attribution="Contenido generado por IA"`, `moderationStatus=approved`.
+- Publicaciones de lección (`visibility=private`, `provenance=ai-lesson`): incluyen `kind` (`concept|curiosity|question|challenge|discussion`), `lessonId`, `lessonNumber`, `lessonTitle`, `answerPrompt` (en `question` y `challenge`) y el estado de la respuesta del usuario (`viewerAnswer`, `viewerAnswerScore`, `viewerAnswerBestScore`, `viewerAnswerFeedback`, `viewerAnswerAttempts`). El texto de referencia para evaluar no se expone al frontend.
+
+### Feed y guardados
+
+- `GET /api/social/feed?type=for-you|following|world&offset=0&limit=20&topic=...` (`social:read`): `200 OK` con `{ items: SocialPostResponse[], offset, limit, total, nextOffset, lessonProgress, topicFilter }`; `limit` por defecto 20 (máximo 50); `nextOffset` es `null` si no hay más. `type` inválido → `400`.
+  - `following`: posts públicos/seguidos de cuentas seguidas en orden cronológico, con `feedReason: "De una cuenta que sigues"` (nunca incluye publicaciones `private`).
+  - `world`: posts públicos de los personajes IA (semilla + actividad periódica generada por el worker del mundo IA) en orden cronológico, con `feedReason: "Actividad del mundo IA"`. Los posts del worker usan `provenance: "ai-character-world"` y sus interacciones `sourceType: "ai-generated"` / `provenance: "ai-character-world-reply"`.
+  - `for-you`: feed de estudio generado **exclusivamente** desde los documentos privados listos del usuario. El backend sincroniza lecciones ordenadas (`Lección 1..N`) a partir de los fragmentos del documento (hasta 12 lecciones por documento) y genera por defecto 4 publicaciones privadas por lección desbloqueada (`concept`, `curiosity`, `question`, `challenge`) con personajes IA. Solo se muestran las lecciones desbloqueadas; al completar la lección actual (puntuación media ≥ 70 en respuestas evaluables) se desbloquea la siguiente. Si los metadatos de una lección cambiaron (por ejemplo, tras reprocesar el documento) o sus posts usan el proveedor local legacy y ahora hay un proveedor real, la lección se actualiza y sus posts se regeneran. `lessonProgress` = `{ lessonId, lessonNumber, totalLessons, title, score, completed, attempts, nextLessonNumber, nextLessonTitle, sourceDocumentTitle }` o `null` si no hay lecciones.
+  - `topic`: filtro por tema sobre las lecciones generadas. `topicFilter` = `{ query, status, message, lessonNumber, lessonTitle }` con `status`: `matched` (muestra publicaciones de lecciones accesibles relacionadas), `locked` (el tema pertenece a una lección más avanzada; `items` vacío y mensaje indicando completar la lección actual), `not_found` (sin coincidencias). No se afirma que el usuario esté aprendiendo correctamente; solo se orienta el avance.
+- `GET /api/social/saved` (`social:read`): `200 OK` con `SocialPostResponse[]` guardados y visibles, más recientes primero.
+
+### Directorio y seguidores
+
+- `GET /api/social/directory` (`social:read`): `200 OK` con `{ accounts: [{ id, type, displayName, role, bio, isAi, isFollowing, followerCount, avatar }] }`; incluye los 8 personajes IA y hasta 10 miembros recientes (sin el propio usuario).
+- `GET /api/social/follows` (`social:read`): `200 OK` con `SocialAuthorResponse[]` de cuentas seguidas.
+- `POST /api/social/follows` (`social:write`): `{ "targetType": "user|character", "targetId": "guid" }` → `200 OK` `{ targetType, targetId, following: true }`; idempotente; `400` si tipo inválido o intentas seguirte; `404` si la cuenta no existe.
+- `DELETE /api/social/follows/{targetType}/{targetId}` (`social:write`): `200 OK` `{ targetType, targetId, following: false }`.
+
+### Publicaciones
+
+- `POST /api/social/posts` (`social:write`): `{ "content": "texto", "visibility": "public|followers", "topics": ["astronomia", "estrellas"] }`; `content` obligatorio 1–1000; hasta 3 temas normalizados (minúsculas, sin acentos, separados por `-`, máximo 30); `visibility` por defecto `public`. `201 Created` con el post; además puede generar un comentario y una reacción de un personaje IA etiquetados como IA. `400` con `errors.content|visibility|topics`.
+- `GET /api/social/posts/{id}` (`social:read`): `200 OK` con `SocialPostResponse`; `404` si no existe o no es visible (`followers` sin seguir).
+- `DELETE /api/social/posts/{id}` (`social:write`): `204 No Content` solo si es propio; `403` si es de otro autor; `404` si no existe.
+
+### Respuestas de lección
+
+- `POST /api/social/posts/{id}/answer` (`social:write`): `{ "content": "respuesta escrita" }` (3–2000 caracteres) sobre una publicación `question`/`challenge` privada de una lección desbloqueada. El backend evalúa la respuesta de forma local y determinista según cobertura de conceptos clave del material, extensión y razonamiento expresado (no es una calificación académica ni garantiza aprendizaje), guarda el intento (`social_post_answers`) y actualiza el progreso de la lección (`social_lesson_progress`, puntuación 0–100 = media de mejores puntuaciones de las publicaciones evaluables). Respuesta `200 OK` con `{ postId, score, bestScore, attempts, feedback, lessonId, lessonScore, lessonCompleted, nextLessonNumber, nextLessonTitle }`; al completar la lección se generan las publicaciones de la siguiente. `400` validación, `403` lección bloqueada, `404` publicación privada ajena o inexistente.
+
+### Comentarios
+
+- `GET /api/social/posts/{id}/comments` (`social:read`): `200 OK` `{ items: SocialCommentResponse[], total }`; cada item: `{ id, postId, author, parentCommentId, content, isAiGenerated, attribution, sourceType, moderationStatus, createdAt, isAuthor }`.
+- `POST /api/social/posts/{id}/comments` (`social:write`): `{ "content": "texto", "parentCommentId": null }`; `content` 1–600; `201 Created` con el comentario. Si el post es de un personaje IA (o se responde a un comentario IA) puede generarse una respuesta IA con `parentCommentId` apuntando al comentario del usuario. `400` validación; `404` post no visible.
+- `DELETE /api/social/comments/{id}` (`social:write`): `204 No Content` solo si es propio; `403` si es ajeno; `404` si no existe.
+
+### Reacciones, guardados y señales
+
+- `PUT /api/social/posts/{id}/reaction` (`social:write`): `{ "type": "like|love|curious" }` → `200 OK` con el post actualizado; si el usuario ya tenía la misma reacción la quita (toggle), si tenía otra la cambia. `400` tipo inválido.
+- `DELETE /api/social/posts/{id}/reaction` (`social:write`): quita la reacción del usuario y devuelve el post actualizado.
+- `PUT /api/social/posts/{id}/saved` (`social:write`): guarda el post y devuelve `SocialPostResponse`; `DELETE` lo quita de guardados y devuelve el post actualizado.
+- `PUT /api/social/posts/{id}/feedback` (`social:write`): `{ "signal": "not-interested|too-easy|too-hard|learn-more" }`; crea/actualiza la señal y devuelve el post; `DELETE` la elimina y devuelve el post. `400` señal inválida.
+
+### Errores y comportamiento IA
+
+- `400` validaciones (ValidationProblemDetails), `401` sin sesión, `403` borrar contenido ajeno, `404` recurso inexistente o no visible.
+- Los comentarios/reacciones/respuestas de personajes IA se etiquetan `isAiGenerated: true` y `attribution: "Contenido generado por IA"`; el uso del proveedor se registra en `ai_usage_logs` con capacidades `SocialPost`/`SocialComment`. Si el proveedor IA falla, la publicación/comentario del usuario no falla.
+- **Mundo IA periódico:** el worker `SocialWorldFeedWorker` (configuración `Social:WorldFeed`: `Enabled`, `InitialDelaySeconds`, `IntervalMinutes`, `CheckIntervalMinutes`, `MaxPostsPerDay`, `RecentWindow`) genera como máximo un post público por intervalo con temas/personajes en rotación, descarta repetidos por similitud, respeta enfriamiento y añade un comentario y reacciones de otros personajes. Está activo en `appsettings.Development.json` y desactivado por defecto en `appsettings.json`; no se registra en pruebas (`Testing`).
+- Limitación conocida: sin moderación previa, sin rate limiting específico en `/api/social`, sin notificaciones/tiempo real y con ranking en memoria sobre candidatos recientes (ver informe de Fase 5).
 
 ## Administración (`/api/admin`)
 
@@ -440,16 +558,19 @@ Requiere sesión y permiso `admin:users:read` (rol `Admin`).
   - `HealthEndpointsTests`: 3 pruebas de liveness/readiness.
   - `AuthEndpointsTests`: registro, sesión, cookie, perfil, login/logout, validaciones, conflicto, permisos de administración y rate limit (7 pruebas, con EF Core InMemory).
   - `AvatarEndpointsTests`: autenticación, inicialización de inventario/avatar por defecto, catálogo, actualización válida persistente, validaciones de slot/color/material/animación y pieza bloqueada (4 pruebas, con EF Core InMemory).
-  - `KnowledgeEndpointsTests`: autenticación, subida/procesado/búsqueda semántica, aislamiento entre propietarios y borrado completo, validaciones de subida/búsqueda y documento sin texto extraíble que pasa a `failed` (5 pruebas, con EF Core InMemory; el procesamiento se invoca con `DocumentProcessor`).
-  - `AiEndpointsTests`: autenticación, 8 personajes canónicos, explicación etiquetada + log de uso, explicación basada en documento privado, quiz con validaciones y chat con memoria acotada/relación/aislamiento/borrado (6 pruebas).
+  - `KnowledgeEndpointsTests`: autenticación, subida/procesado/búsqueda semántica, aislamiento entre propietarios y borrado completo, validaciones de subida/búsqueda, documento sin texto extraíble que pasa a `failed` y saneamiento de bytes nulos + reintento de documentos fallidos (6 pruebas, con EF Core InMemory; el procesamiento se invoca con `DocumentProcessor`).
+  - `AiEndpointsTests`: autenticación, 8 personajes canónicos con colores/apariencia válidos, explicación etiquetada + log de uso, explicación basada en documento privado, quiz con validaciones, chat con memoria acotada/relación/aislamiento/borrado y conversación casual variada sin plantillas repetidas (7 pruebas).
+  - `OpenAiCompatibleProviderTests`: proveedor `ILLMProvider` real contra handler HTTP falso (historial multi-turno, costo estimado, autorización), respuestas estructuradas JSON con reintento ante JSON inválido, reintentos de errores transitorios sin reintentar 401, embeddings opcionales, adaptador `ITextGenerationProvider` y guardas de entrada/rate limit/presupuesto/deduplicación (6 pruebas).
+  - `SocialEndpointsTests`: autenticación, feed Siguiendo con IA sembrada y directorio, publicaciones/comentarios/reacciones/guardados/feedback con visibilidad y propiedad, interacciones IA en posts/comentarios, generación de lecciones privadas desde documento con bloqueo de temas avanzados, respuestas evaluadas/progreso/desbloqueo y limpieza al borrar documento (6 pruebas).
 - Frontend (`frontend/src/`):
   - `features/system/SystemStatus.test.tsx`: estados de readiness (3 pruebas).
   - `pages/LoginPage.test.tsx`: error de credenciales y redirección tras login (2 pruebas).
   - `pages/ProfilePage.test.tsx`: carga/guardado de perfil y redirección sin sesión (2 pruebas).
   - `features/theme/ThemeProvider.test.tsx`: cambio y persistencia de tema (1 prueba).
-  - `features/avatar/AvatarPreview.test.tsx`: composición de capas y animación (2 pruebas).
+  - `features/avatar/AvatarPreview.test.tsx`: composición de capas, animación y colores de respaldo ante valores inválidos (3 pruebas).
   - `pages/AvatarEditorPage.test.tsx`: inventario bloqueado, equipamiento y guardado contra API (1 prueba).
   - `pages/KnowledgePage.test.tsx`: listado privado y búsqueda semántica; subida multipart y refresco (2 pruebas).
-  - `pages/AiStudioPage.test.tsx`: explicación etiquetada como IA; personajes, chat y actualización de conversación (2 pruebas).
+  - `pages/AiStudioPage.test.tsx`: explicación etiquetada como IA; personajes, indicador «escribiendo…», chat con revelado progresivo y actualización de conversación (2 pruebas).
+  - `pages/FeedPage.test.tsx`: feed «Para ti» con progreso de lección, actividad IA y reacción; búsqueda con aviso de tema avanzado; respuesta evaluable con puntuación; comentarios con conversación IA (4 pruebas).
 
-Las migraciones de Identity, Profiles, Avatar, Knowledge y Ai se validaron contra PostgreSQL 17.12 local (con pgvector 1.0.0) en Fases 2–4; Docker Compose sigue pendiente de validación en una máquina con Docker.
+Las migraciones de Identity, Profiles, Avatar, Knowledge, Ai y Social se validaron contra PostgreSQL 17.12 local (con pgvector 1.0.0) en Fases 2–5; Docker Compose sigue pendiente de validación en una máquina con Docker.

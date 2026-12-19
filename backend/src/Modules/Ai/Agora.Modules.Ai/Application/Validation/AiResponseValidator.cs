@@ -49,7 +49,7 @@ public static class AiResponseValidator
             .Where(point => !string.IsNullOrWhiteSpace(point))
             .Cast<string>()
             .ToArray();
-        if (points.Length is < 1 or > 6 || points.Any(point => point.Length > 300))
+        if (points.Length is < 1 or > 8 || points.Any(point => point.Length > 300))
         {
             return (null, "Los puntos clave de la explicación no son válidos.");
         }

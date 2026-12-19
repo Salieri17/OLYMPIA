@@ -62,6 +62,7 @@ public sealed class AiContentService(
                 stopwatch.ElapsedMilliseconds,
                 0,
                 0,
+                0m,
                 exception.Message,
                 cancellationToken);
             return AiResult<ExplanationResponse>.BadGateway("No se pudo completar la generación con el proveedor de IA.");
@@ -80,6 +81,7 @@ public sealed class AiContentService(
                 stopwatch.ElapsedMilliseconds,
                 generation.InputUnits,
                 generation.OutputUnits,
+                generation.CostEstimateUsd,
                 validationError ?? "Respuesta inválida.",
                 cancellationToken);
             return AiResult<ExplanationResponse>.BadGateway(
@@ -95,6 +97,7 @@ public sealed class AiContentService(
             stopwatch.ElapsedMilliseconds,
             generation.InputUnits,
             generation.OutputUnits,
+            generation.CostEstimateUsd,
             null,
             cancellationToken);
 
@@ -163,6 +166,7 @@ public sealed class AiContentService(
                 stopwatch.ElapsedMilliseconds,
                 0,
                 0,
+                0m,
                 exception.Message,
                 cancellationToken);
             return AiResult<QuizResponse>.BadGateway("No se pudo completar la generación con el proveedor de IA.");
@@ -181,6 +185,7 @@ public sealed class AiContentService(
                 stopwatch.ElapsedMilliseconds,
                 generation.InputUnits,
                 generation.OutputUnits,
+                generation.CostEstimateUsd,
                 validationError ?? "Respuesta inválida.",
                 cancellationToken);
             return AiResult<QuizResponse>.BadGateway(
@@ -196,6 +201,7 @@ public sealed class AiContentService(
             stopwatch.ElapsedMilliseconds,
             generation.InputUnits,
             generation.OutputUnits,
+            generation.CostEstimateUsd,
             null,
             cancellationToken);
 
@@ -282,6 +288,7 @@ public sealed class AiContentService(
         long latencyMs,
         long inputUnits,
         long outputUnits,
+        decimal costEstimateUsd,
         string? error,
         CancellationToken cancellationToken)
     {
@@ -295,7 +302,7 @@ public sealed class AiContentService(
             (int)Math.Min(latencyMs, int.MaxValue),
             inputUnits,
             outputUnits,
-            0m,
+            costEstimateUsd,
             error,
             timeProvider.GetUtcNow()));
         await repository.SaveChangesAsync(cancellationToken);

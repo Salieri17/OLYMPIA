@@ -8,6 +8,7 @@ COPY src/Modules/Avatar/Agora.Modules.Avatar/Agora.Modules.Avatar.csproj src/Mod
 COPY src/Modules/Identity/Agora.Modules.Identity/Agora.Modules.Identity.csproj src/Modules/Identity/Agora.Modules.Identity/
 COPY src/Modules/Knowledge/Agora.Modules.Knowledge/Agora.Modules.Knowledge.csproj src/Modules/Knowledge/Agora.Modules.Knowledge/
 COPY src/Modules/Profiles/Agora.Modules.Profiles/Agora.Modules.Profiles.csproj src/Modules/Profiles/Agora.Modules.Profiles/
+COPY src/Modules/Social/Agora.Modules.Social/Agora.Modules.Social.csproj src/Modules/Social/Agora.Modules.Social/
 RUN dotnet restore src/Agora.Api/Agora.Api.csproj
 
 COPY src/ src/

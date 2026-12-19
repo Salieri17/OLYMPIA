@@ -40,7 +40,11 @@ public sealed class DocumentProcessor(
                 throw new InvalidOperationException("El documento no contiene texto extraíble.");
             }
 
-            var normalizedText = extractedText.Trim();
+            var normalizedText = TextSanitizer.Sanitize(extractedText).Trim();
+            if (string.IsNullOrWhiteSpace(normalizedText))
+            {
+                throw new InvalidOperationException("El documento no contiene texto extraíble.");
+            }
             var chunkTexts = chunker.Chunk(normalizedText);
             if (chunkTexts.Count == 0)
             {
@@ -74,9 +78,10 @@ public sealed class DocumentProcessor(
         catch (Exception exception)
         {
             logger.LogError(exception, "Fallo al procesar el documento {DocumentId}", document.Id);
+            repository.DiscardPendingChunks();
             var reason = exception is TimeoutException
-                ? "El documento tardó demasiado en extraerse. Prueba con un archivo más ligero o divide el PDF."
-                : "No se pudo extraer ni indexar el texto del documento.";
+                ? "El documento tardó demasiado en extraerse. Puedes reintentarlo o dividirlo en archivos más ligeros."
+                : "No se pudo extraer ni indexar el texto del documento. Puedes reintentarlo o volver a subirlo.";
             document.MarkFailed(reason, timeProvider.GetUtcNow());
             await repository.SaveChangesAsync(CancellationToken.None);
         }

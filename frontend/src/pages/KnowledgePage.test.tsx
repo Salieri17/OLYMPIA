@@ -166,4 +166,46 @@ describe('KnowledgePage', () => {
     expect(sentForm.get('title')).toBe('Apuntes');
     expect((sentForm.get('file') as File).name).toBe('apuntes.txt');
   });
+
+  it('permite reintentar un documento fallido', async () => {
+    let retried = false;
+    const failedDocument = {
+      ...document,
+      status: 'failed',
+      failureReason: 'No se pudo extraer ni indexar el texto del documento.',
+      chunkCount: 0,
+      extractedCharacterCount: 0,
+      embeddingModel: null,
+      processedAt: null,
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method ?? 'GET';
+      if (url === '/api/auth/me') {
+        return mockJsonResponse(user, 200);
+      }
+      if (url === '/api/knowledge/documents' && method === 'GET') {
+        return mockJsonResponse([retried ? { ...failedDocument, status: 'pending', failureReason: null } : failedDocument], 200);
+      }
+      if (url === `/api/knowledge/documents/${failedDocument.id}/retry` && method === 'POST') {
+        retried = true;
+        return mockJsonResponse({ ...failedDocument, status: 'pending', failureReason: null }, 200);
+      }
+
+      throw new Error(`Petición inesperada: ${method} ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderKnowledgePage();
+
+    expect(await screen.findByText('Biología celular')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar Biología celular' }));
+
+    expect(await screen.findByText('Pendiente')).toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.some(
+        ([url, init]) => url === `/api/knowledge/documents/${failedDocument.id}/retry` && init?.method === 'POST',
+      ),
+    ).toBe(true);
+  });
 });

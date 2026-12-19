@@ -79,6 +79,10 @@ public static class IdentityApiExtensions
                 policy.RequireAuthenticatedUser().RequireClaim(Permissions.ClaimType, Permissions.AiRead));
             options.AddPolicy(Permissions.AiUse, policy =>
                 policy.RequireAuthenticatedUser().RequireClaim(Permissions.ClaimType, Permissions.AiUse));
+            options.AddPolicy(Permissions.SocialRead, policy =>
+                policy.RequireAuthenticatedUser().RequireClaim(Permissions.ClaimType, Permissions.SocialRead));
+            options.AddPolicy(Permissions.SocialWrite, policy =>
+                policy.RequireAuthenticatedUser().RequireClaim(Permissions.ClaimType, Permissions.SocialWrite));
             options.AddPolicy(Permissions.AdminUsersRead, policy =>
                 policy.RequireAuthenticatedUser().RequireClaim(Permissions.ClaimType, Permissions.AdminUsersRead));
         });

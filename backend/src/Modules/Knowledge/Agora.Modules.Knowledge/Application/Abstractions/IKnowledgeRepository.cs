@@ -24,11 +24,18 @@ public interface IKnowledgeRepository
         Guid ownerId,
         CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<KnowledgeDocument>> GetReadyDocumentsWithChunksAsync(
+        Guid ownerId,
+        CancellationToken cancellationToken);
+
     Task<Guid?> GetNextPendingDocumentIdAsync(CancellationToken cancellationToken);
 
     Task RemoveChunksAsync(Guid documentId, CancellationToken cancellationToken);
 
     Task AddChunksAsync(IEnumerable<DocumentChunk> chunks, CancellationToken cancellationToken);
+
+    /// <summary>Descarta cambios pendientes de fragmentos tras un fallo al guardar.</summary>
+    void DiscardPendingChunks();
 
     void RemoveDocument(KnowledgeDocument document);
 

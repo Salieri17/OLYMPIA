@@ -32,6 +32,16 @@ internal sealed class KnowledgeRepository(KnowledgeDbContext dbContext) : IKnowl
             .Where(document => document.OwnerId == ownerId)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<KnowledgeDocument>> GetReadyDocumentsWithChunksAsync(
+        Guid ownerId,
+        CancellationToken cancellationToken) =>
+        await dbContext.Documents
+            .AsNoTracking()
+            .Include(document => document.Chunks)
+            .Where(document => document.OwnerId == ownerId && document.Status == KnowledgeDocumentStatus.Ready)
+            .OrderBy(document => document.CreatedAt)
+            .ToListAsync(cancellationToken);
+
     public async Task<Guid?> GetNextPendingDocumentIdAsync(CancellationToken cancellationToken) =>
         await dbContext.Documents
             .AsNoTracking()
@@ -54,6 +64,18 @@ internal sealed class KnowledgeRepository(KnowledgeDbContext dbContext) : IKnowl
     public async Task AddChunksAsync(IEnumerable<DocumentChunk> chunks, CancellationToken cancellationToken) =>
         await dbContext.Chunks.AddRangeAsync(chunks, cancellationToken);
 
+    public void DiscardPendingChunks()
+    {
+        var entries = dbContext.ChangeTracker
+            .Entries<DocumentChunk>()
+            .Where(entry => entry.State != EntityState.Unchanged && entry.State != EntityState.Detached)
+            .ToArray();
+        foreach (var entry in entries)
+        {
+            entry.State = EntityState.Detached;
+        }
+    }
+
     public void RemoveDocument(KnowledgeDocument document) => dbContext.Documents.Remove(document);
 
     public async Task RecoverStaleProcessingAsync(TimeSpan maxAge, CancellationToken cancellationToken)
@@ -73,7 +95,7 @@ internal sealed class KnowledgeRepository(KnowledgeDbContext dbContext) : IKnowl
         foreach (var document in stale)
         {
             document.MarkFailed(
-                "El procesamiento se interrumpió o superó el tiempo máximo. Vuelve a subir el documento o divídelo en archivos más ligeros.",
+                "El procesamiento se interrumpió o superó el tiempo máximo. Puedes reintentarlo o dividir el documento en archivos más ligeros.",
                 now);
         }
 

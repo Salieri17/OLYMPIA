@@ -52,6 +52,10 @@ La Fase 4 debe incorporar generación educativa (explicaciones y quizzes), valid
   - Las identidades visuales son SVG canónicos generados desde especificaciones sembradas; no hay assets 3D ni animaciones específicas por personaje todavía.
   - El registro de uso está en base de datos sin panel de administración.
 
+## Nota de actualización (2026-12-17)
+
+Sin cambiar esta decisión, el adaptador local se sustituyó por `LocalDialogueTextGenerationProvider` (`local-dialogue` / `agora-local-dialogue-v2`) con un motor conversacional por intención y persona con variación (sigue sin ser un LLM real), el adaptador `openai-compatible` envía el historial como turnos `user`/`assistant` separados para mantener conversaciones multi-turno, y la apariencia canónica de los personajes se centraliza en `CharacterVisualDefaults` con reparación por migración (`BackfillCharacterAvatarDefaults`) y respaldo de colores válidos en backend y frontend. Ver [`docs/implementation/phase-4.md`](../implementation/phase-4.md), sección 10.
+
 ## Referencias
 
 - [`MASTER_PROMPT.md`](../../MASTER_PROMPT.md), secciones 3.3, 3.5, 4, 7, 9 (Fase 4) y 10.6.

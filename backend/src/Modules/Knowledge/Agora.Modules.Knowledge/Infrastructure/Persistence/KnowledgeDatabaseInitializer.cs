@@ -33,7 +33,7 @@ public static class KnowledgeDatabaseInitializer
             foreach (var document in staleDocuments)
             {
                 document.MarkFailed(
-                    "El procesamiento se interrumpió o superó el tiempo máximo. Vuelve a subir el documento o divídelo en archivos más ligeros.",
+                    "El procesamiento se interrumpió o superó el tiempo máximo. Puedes reintentarlo o dividir el documento en archivos más ligeros.",
                     now);
             }
 

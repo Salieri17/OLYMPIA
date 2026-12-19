@@ -46,5 +46,9 @@ public interface IAiRepository
 
     void AddUsageLog(AiUsageLog log);
 
+    Task<IReadOnlyList<AiUsageLog>> GetUsageLogsSinceAsync(
+        DateTimeOffset since,
+        CancellationToken cancellationToken);
+
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

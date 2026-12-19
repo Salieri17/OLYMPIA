@@ -28,6 +28,11 @@ function bodyPathFor(code: string): string {
   return bodyPaths[code] ?? bodyPaths['body-round']!;
 }
 
+function safeHexColor(value: string | undefined, fallback: string): string {
+  const trimmed = value?.trim() ?? '';
+  return /^#[0-9a-fA-F]{6}$/.test(trimmed) ? trimmed : fallback;
+}
+
 function faceCenter(bodyCode: string): number {
   if (bodyCode === 'body-tall') {
     return 82;
@@ -258,6 +263,8 @@ export function AvatarPreview({
   const bodyPath = bodyPathFor(bodyCode);
   const faceY = faceCenter(bodyCode);
   const animationClass = `avatar-animation-${animation}`;
+  const resolvedBodyColor = safeHexColor(bodyColor, '#6C4DF6');
+  const resolvedOutfitColor = safeHexColor(outfitColor, '#C8F169');
 
   return (
     <div className="relative mx-auto w-full max-w-[19rem]">
@@ -288,10 +295,10 @@ export function AvatarPreview({
           <AvatarBackpack code={backpackCode ?? ''} />
           <AvatarEffect code={effectCode ?? ''} />
 
-          <path data-layer="body" d={bodyPath} fill={bodyColor} />
+          <path data-layer="body" d={bodyPath} fill={resolvedBodyColor} />
 
           <g clipPath={`url(#${clipId})`}>
-            <AvatarOutfit code={outfitCode} color={outfitColor} />
+            <AvatarOutfit code={outfitCode} color={resolvedOutfitColor} />
             {material !== 'matte' ? (
               <path
                 d={bodyPath}

@@ -42,12 +42,37 @@ public sealed record KnowledgeSearchResult(
         new(null, errors);
 }
 
+public enum KnowledgeRetryStatus
+{
+    Ok = 0,
+    NotFound = 1,
+    Conflict = 2,
+}
+
+public sealed record KnowledgeRetryResult(
+    KnowledgeRetryStatus Status,
+    KnowledgeDocumentResponse? Document,
+    string? Message)
+{
+    public bool Succeeded => Status == KnowledgeRetryStatus.Ok;
+
+    public static KnowledgeRetryResult Ok(KnowledgeDocumentResponse document) =>
+        new(KnowledgeRetryStatus.Ok, document, null);
+
+    public static KnowledgeRetryResult NotFound() =>
+        new(KnowledgeRetryStatus.NotFound, null, "Documento no encontrado.");
+
+    public static KnowledgeRetryResult Conflict(string message) =>
+        new(KnowledgeRetryStatus.Conflict, null, message);
+}
+
 public sealed class KnowledgeService(
     IKnowledgeRepository repository,
     IDocumentStorage storage,
     IEmbeddingProvider embeddingProvider,
     TimeProvider timeProvider,
-    IOptions<KnowledgeOptions> options) : IKnowledgeContextService
+    IOptions<KnowledgeOptions> options,
+    IEnumerable<IKnowledgeDocumentCleanupHandler> cleanupHandlers) : IKnowledgeContextService, IKnowledgeLessonSource
 {
     private readonly long _maxFileSizeBytes = options.Value.MaxFileSizeBytes > 0
         ? options.Value.MaxFileSizeBytes
@@ -134,6 +159,25 @@ public sealed class KnowledgeService(
             .ToArray();
     }
 
+    public async Task<IReadOnlyList<KnowledgeLessonDocument>> GetReadyDocumentsAsync(
+        Guid ownerId,
+        CancellationToken cancellationToken)
+    {
+        var documents = await repository.GetReadyDocumentsWithChunksAsync(ownerId, cancellationToken);
+        return documents
+            .Select(document => new KnowledgeLessonDocument(
+                document.Id,
+                document.Title,
+                document.OriginalFileName,
+                document.CreatedAt,
+                document.Chunks
+                    .OrderBy(chunk => chunk.ChunkIndex)
+                    .Select(chunk => new KnowledgeLessonChunk(chunk.Id, chunk.ChunkIndex, chunk.Content))
+                    .ToArray()))
+            .Where(document => document.Chunks.Count > 0)
+            .ToArray();
+    }
+
     public async Task<KnowledgeDocumentResponse?> GetDocumentAsync(
         Guid ownerId,
         Guid documentId,
@@ -141,6 +185,27 @@ public sealed class KnowledgeService(
     {
         var document = await repository.GetDocumentAsync(documentId, ownerId, cancellationToken);
         return document is null ? null : MapDocument(document);
+    }
+
+    public async Task<KnowledgeRetryResult> RetryAsync(
+        Guid ownerId,
+        Guid documentId,
+        CancellationToken cancellationToken)
+    {
+        var document = await repository.GetDocumentAsync(documentId, ownerId, cancellationToken);
+        if (document is null)
+        {
+            return KnowledgeRetryResult.NotFound();
+        }
+
+        if (document.Status != KnowledgeDocumentStatus.Failed)
+        {
+            return KnowledgeRetryResult.Conflict("Solo se pueden reintentar documentos que hayan fallado.");
+        }
+
+        document.MarkPending(timeProvider.GetUtcNow());
+        await repository.SaveChangesAsync(cancellationToken);
+        return KnowledgeRetryResult.Ok(MapDocument(document));
     }
 
     public async Task<bool> DeleteAsync(
@@ -152,6 +217,11 @@ public sealed class KnowledgeService(
         if (document is null)
         {
             return false;
+        }
+
+        foreach (var handler in cleanupHandlers)
+        {
+            await handler.OnDocumentDeletedAsync(ownerId, document.Id, cancellationToken);
         }
 
         repository.RemoveDocument(document);

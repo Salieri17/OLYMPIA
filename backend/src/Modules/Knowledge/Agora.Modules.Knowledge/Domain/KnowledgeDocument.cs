@@ -111,4 +111,15 @@ public sealed class KnowledgeDocument
         FailureReason = reason.Length > 500 ? reason[..500] : reason;
         UpdatedAt = now;
     }
+
+    public void MarkPending(DateTimeOffset now)
+    {
+        Status = KnowledgeDocumentStatus.Pending;
+        FailureReason = null;
+        ExtractedCharacterCount = 0;
+        ChunkCount = 0;
+        EmbeddingModel = null;
+        ProcessedAt = null;
+        UpdatedAt = now;
+    }
 }

@@ -92,3 +92,28 @@ public sealed record ChatResponse(
     string Attribution,
     string Provider,
     string Model);
+
+public sealed record AiProviderStatusResponse(
+    string Provider,
+    bool IsLocal,
+    string? DefaultModel,
+    bool SupportsEmbeddings,
+    bool EmbeddingsConfigured,
+    int TimeoutSeconds,
+    int MaxRetries,
+    int MaxRequestsPerMinute,
+    int MaxInputCharacters,
+    decimal MaxDailyBudgetUsd,
+    IReadOnlyDictionary<string, string> TaskModels);
+
+public sealed record AiProviderTestResponse(
+    bool Success,
+    string Provider,
+    string Model,
+    string? Content,
+    int LatencyMs,
+    long InputTokens,
+    long OutputTokens,
+    decimal EstimatedCostUsd,
+    int Attempts,
+    string? Error);

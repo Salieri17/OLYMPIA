@@ -47,5 +47,5 @@ Si un comando no se puede ejecutar en el entorno, indícalo expresamente en el i
 | 2 — Avatares | Completada y validada por el usuario |
 | 3 — Knowledge Engine | Completada y validada por el usuario |
 | 4 — AI Engine | Completada y validada por el usuario |
-| 5 — Social Feed | Siguiente fase; pendiente de inicio/autorización |
+| 5 — Social Feed | Completada; pendiente de validación del usuario |
 | 6–9 | No iniciadas |

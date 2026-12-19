@@ -3,6 +3,7 @@ using Agora.Modules.Avatar.Infrastructure.Persistence;
 using Agora.Modules.Identity.Infrastructure.Persistence;
 using Agora.Modules.Knowledge.Infrastructure.Persistence;
 using Agora.Modules.Profiles.Infrastructure.Persistence;
+using Agora.Modules.Social.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -20,6 +21,7 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>
     private readonly string _avatarDatabaseName = $"agora-avatar-{Guid.NewGuid()}";
     private readonly string _knowledgeDatabaseName = $"agora-knowledge-{Guid.NewGuid()}";
     private readonly string _aiDatabaseName = $"agora-ai-{Guid.NewGuid()}";
+    private readonly string _socialDatabaseName = $"agora-social-{Guid.NewGuid()}";
     private readonly int _authPermitLimit;
 
     public AuthApiFactory(int authPermitLimit = 1000)
@@ -75,6 +77,12 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IDbContextOptionsConfiguration<AiDbContext>>();
             services.AddDbContext<AiDbContext>(options =>
                 options.UseInMemoryDatabase(_aiDatabaseName));
+
+            services.RemoveAll<SocialDbContext>();
+            services.RemoveAll<DbContextOptions<SocialDbContext>>();
+            services.RemoveAll<IDbContextOptionsConfiguration<SocialDbContext>>();
+            services.AddDbContext<SocialDbContext>(options =>
+                options.UseInMemoryDatabase(_socialDatabaseName));
         });
     }
 

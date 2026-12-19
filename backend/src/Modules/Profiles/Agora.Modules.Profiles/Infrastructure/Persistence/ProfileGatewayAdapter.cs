@@ -26,4 +26,22 @@ internal sealed class ProfileGatewayAdapter(
         var profile = await profiles.GetByUserIdAsync(userId, cancellationToken);
         return profile?.DisplayName;
     }
+
+    public async Task<IReadOnlyDictionary<Guid, string>> GetDisplayNamesAsync(
+        IReadOnlyCollection<Guid> userIds,
+        CancellationToken cancellationToken)
+    {
+        var profilesFound = await profiles.GetByUserIdsAsync(userIds, cancellationToken);
+        return profilesFound.ToDictionary(profile => profile.UserId, profile => profile.DisplayName);
+    }
+
+    public async Task<IReadOnlyList<ProfileSummary>> GetRecentProfilesAsync(
+        int take,
+        CancellationToken cancellationToken)
+    {
+        var recent = await profiles.GetRecentAsync(Math.Clamp(take, 1, 50), cancellationToken);
+        return recent
+            .Select(profile => new ProfileSummary(profile.UserId, profile.DisplayName, profile.Bio))
+            .ToArray();
+    }
 }

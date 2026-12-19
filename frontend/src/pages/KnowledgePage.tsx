@@ -4,6 +4,7 @@ import type { KnowledgeDocument } from '../features/knowledge/knowledge-api';
 import {
   deleteKnowledgeDocument,
   getKnowledgeDocuments,
+  retryKnowledgeDocument,
   searchKnowledge,
   uploadKnowledgeDocument,
 } from '../features/knowledge/knowledge-api';
@@ -17,10 +18,10 @@ const statusLabels: Record<KnowledgeDocument['status'], string> = {
 };
 
 const statusStyles: Record<KnowledgeDocument['status'], string> = {
-  pending: 'bg-amber-400/20 text-ink',
-  processing: 'bg-sky/25 text-ink',
-  ready: 'bg-mint/25 text-ink',
-  failed: 'bg-coral/20 text-ink',
+  pending: 'bg-warning/15 text-ink',
+  processing: 'bg-info/15 text-ink',
+  ready: 'bg-success/15 text-ink',
+  failed: 'bg-danger/15 text-ink',
 };
 
 function formatSize(bytes: number): string {
@@ -84,6 +85,13 @@ export function KnowledgePage() {
     },
   });
 
+  const retryMutation = useMutation({
+    mutationFn: retryKnowledgeDocument,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['knowledge', 'documents'] });
+    },
+  });
+
   const searchMutation = useMutation({
     mutationFn: searchKnowledge,
   });
@@ -139,7 +147,7 @@ export function KnowledgePage() {
   return (
     <section className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
       <div className="mb-8">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet">Fase 3 · Knowledge Engine</p>
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent-text">Fase 3 · Knowledge Engine</p>
         <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight sm:text-5xl">Tu conocimiento personal</h1>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink-soft sm:text-base">
           Sube documentos privados, deja que se procesen en segundo plano y búscalos semánticamente.
@@ -149,7 +157,7 @@ export function KnowledgePage() {
 
       <div className="grid gap-6 lg:grid-cols-[0.95fr_1.05fr] lg:items-start">
         <section className="rounded-[2rem] border border-ink/10 bg-panel/85 p-6 shadow-soft sm:p-8">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet">Subir documento</p>
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent-text">Subir documento</p>
           <h2 className="mt-1 font-display text-2xl font-semibold tracking-tight">Añade una fuente privada</h2>
           <p className="mt-2 text-xs leading-relaxed text-ink/65">
             Formatos admitidos: TXT, MD y PDF (máximo 100 MB por defecto). El texto se extrae, se
@@ -158,13 +166,13 @@ export function KnowledgePage() {
 
           <form onSubmit={handleUpload} noValidate className="mt-5 space-y-4">
             {uploadGeneralError ? (
-              <p role="alert" className="rounded-2xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm font-semibold text-ink">
+              <p role="alert" className="rounded-2xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm font-semibold text-ink">
                 {uploadGeneralError}
               </p>
             ) : null}
 
             {uploadMutation.isSuccess ? (
-              <p role="status" className="rounded-2xl border border-mint/50 bg-mint/15 px-4 py-3 text-sm font-semibold text-ink">
+              <p role="status" className="rounded-2xl border border-success/50 bg-success/15 px-4 py-3 text-sm font-semibold text-ink">
                 Documento subido. Se está procesando en segundo plano.
               </p>
             ) : null}
@@ -184,7 +192,7 @@ export function KnowledgePage() {
                 }}
                 aria-invalid={uploadFieldErrors.file ? true : undefined}
                 aria-describedby={uploadFieldErrors.file ? 'knowledge-file-error' : undefined}
-                className="mt-2 block w-full cursor-pointer rounded-2xl border border-ink/15 bg-paper/60 px-4 py-3 text-sm text-ink file:mr-3 file:rounded-full file:border-0 file:bg-violet file:px-4 file:py-2 file:text-xs file:font-bold file:text-white"
+                className="mt-2 block w-full cursor-pointer rounded-2xl border border-ink/15 bg-paper/60 px-4 py-3 text-sm text-ink file:mr-3 file:rounded-full file:border-0 file:bg-accent file:px-4 file:py-2 file:text-xs file:font-bold file:text-white"
               />
               {uploadFieldErrors.file ? (
                 <p id="knowledge-file-error" role="alert" className="mt-2 text-xs font-semibold text-danger">
@@ -205,7 +213,7 @@ export function KnowledgePage() {
                 onChange={(event) => setTitle(event.target.value)}
                 aria-invalid={uploadFieldErrors.title ? true : undefined}
                 aria-describedby={uploadFieldErrors.title ? 'knowledge-title-error' : undefined}
-                className="mt-2 w-full rounded-2xl border border-ink/15 bg-paper/60 px-4 py-3 text-sm text-ink outline-none transition focus:border-violet"
+                className="mt-2 w-full rounded-2xl border border-ink/15 bg-paper/60 px-4 py-3 text-sm text-ink outline-none transition focus:border-accent"
                 placeholder="Se usará el nombre del archivo si lo dejas vacío"
               />
               {uploadFieldErrors.title ? (
@@ -218,7 +226,7 @@ export function KnowledgePage() {
             <button
               type="submit"
               disabled={!file || uploadMutation.isPending}
-              className="w-full rounded-full bg-violet px-5 py-3 text-sm font-bold text-white transition hover:bg-violet-dark disabled:cursor-not-allowed disabled:opacity-55"
+              className="w-full rounded-full bg-accent px-5 py-3 text-sm font-bold text-white transition hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-55"
             >
               {uploadMutation.isPending ? 'Subiendo…' : 'Subir documento'}
             </button>
@@ -226,7 +234,7 @@ export function KnowledgePage() {
         </section>
 
         <section className="rounded-[2rem] border border-ink/10 bg-panel/85 p-6 shadow-soft sm:p-8">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet">Búsqueda semántica</p>
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent-text">Búsqueda semántica</p>
           <h2 className="mt-1 font-display text-2xl font-semibold tracking-tight">Encuentra ideas en tus documentos</h2>
           <form onSubmit={handleSearch} className="mt-5 flex flex-col gap-3 sm:flex-row">
             <label htmlFor="knowledge-query" className="sr-only">
@@ -239,13 +247,13 @@ export function KnowledgePage() {
               onChange={(event) => setQuery(event.target.value)}
               aria-invalid={searchFieldErrors.query ? true : undefined}
               aria-describedby={searchFieldErrors.query ? 'knowledge-query-error' : undefined}
-              className="min-w-0 flex-1 rounded-2xl border border-ink/15 bg-paper/60 px-4 py-3 text-sm text-ink outline-none transition focus:border-violet"
+              className="min-w-0 flex-1 rounded-2xl border border-ink/15 bg-paper/60 px-4 py-3 text-sm text-ink outline-none transition focus:border-accent"
               placeholder="¿Qué quieres recordar?"
             />
             <button
               type="submit"
               disabled={searchMutation.isPending}
-              className="rounded-full bg-ink px-5 py-3 text-sm font-bold text-cream transition hover:bg-violet disabled:opacity-60"
+              className="rounded-full bg-ink px-5 py-3 text-sm font-bold text-cream transition hover:bg-accent hover:text-white disabled:opacity-60"
             >
               {searchMutation.isPending ? 'Buscando…' : 'Buscar'}
             </button>
@@ -257,7 +265,7 @@ export function KnowledgePage() {
             </p>
           ) : null}
           {searchGeneralError ? (
-            <p role="alert" className="mt-3 rounded-2xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm font-semibold text-ink">
+            <p role="alert" className="mt-3 rounded-2xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm font-semibold text-ink">
               {searchGeneralError}
             </p>
           ) : null}
@@ -277,7 +285,7 @@ export function KnowledgePage() {
                     <li key={result.chunkId} className="rounded-2xl border border-ink/10 bg-paper/55 p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-sm font-bold text-ink">{result.documentTitle}</p>
-                        <span className="rounded-full bg-violet/10 px-2.5 py-0.5 text-[11px] font-bold text-violet">
+                        <span className="rounded-full bg-accent/10 px-2.5 py-0.5 text-[11px] font-bold text-accent-text">
                           Similitud {Math.round(result.score * 100)}%
                         </span>
                       </div>
@@ -301,7 +309,7 @@ export function KnowledgePage() {
       <section className="mt-8 rounded-[2rem] border border-ink/10 bg-panel/85 p-6 shadow-soft sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet">Biblioteca privada</p>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent-text">Biblioteca privada</p>
             <h2 className="mt-1 font-display text-3xl font-semibold tracking-tight">Mis documentos</h2>
           </div>
           <span className="rounded-full border border-ink/10 bg-paper/70 px-3 py-1 text-xs font-bold text-ink/65">
@@ -310,8 +318,15 @@ export function KnowledgePage() {
         </div>
 
         {deleteMutation.isError ? (
-          <p role="alert" className="mt-4 rounded-2xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm font-semibold text-ink">
+          <p role="alert" className="mt-4 rounded-2xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm font-semibold text-ink">
             No se pudo eliminar el documento. Inténtalo de nuevo.
+          </p>
+        ) : null}
+        {retryMutation.isError ? (
+          <p role="alert" className="mt-4 rounded-2xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm font-semibold text-ink">
+            {retryMutation.error instanceof ApiError
+              ? retryMutation.error.message
+              : 'No se pudo reintentar el documento. Inténtalo de nuevo.'}
           </p>
         ) : null}
 
@@ -322,12 +337,12 @@ export function KnowledgePage() {
             <div className="h-20 animate-pulse-soft rounded-2xl bg-ink/10" aria-hidden="true" />
           </div>
         ) : documentsQuery.isError ? (
-          <div className="mt-6 rounded-2xl border border-coral/40 bg-coral/10 p-5" role="alert">
+          <div className="mt-6 rounded-2xl border border-danger/40 bg-danger/10 p-5" role="alert">
             <p className="text-sm font-semibold text-ink">No pudimos cargar tus documentos.</p>
             <button
               type="button"
               onClick={() => void documentsQuery.refetch()}
-              className="mt-3 rounded-full bg-ink px-4 py-2 text-xs font-bold text-cream transition hover:bg-violet"
+              className="mt-3 rounded-full bg-ink px-4 py-2 text-xs font-bold text-cream transition hover:bg-accent hover:text-white"
             >
               Reintentar
             </button>
@@ -376,15 +391,28 @@ export function KnowledgePage() {
                   ) : null}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleDelete(document)}
-                  disabled={deleteMutation.isPending}
-                  aria-label={`Eliminar ${document.title}`}
-                  className="shrink-0 self-start rounded-full border border-coral/40 px-4 py-2 text-xs font-bold text-ink transition hover:bg-coral/10 disabled:opacity-50 sm:self-center"
-                >
-                  Eliminar
-                </button>
+                <div className="flex shrink-0 flex-wrap items-center gap-2 self-start sm:self-center">
+                  {document.status === 'failed' ? (
+                    <button
+                      type="button"
+                      onClick={() => retryMutation.mutate(document.id)}
+                      disabled={retryMutation.isPending || deleteMutation.isPending}
+                      aria-label={`Reintentar ${document.title}`}
+                      className="rounded-full bg-ink px-4 py-2 text-xs font-bold text-cream transition hover:bg-accent hover:text-white disabled:opacity-50"
+                    >
+                      {retryMutation.isPending ? 'Reintentando…' : 'Reintentar'}
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(document)}
+                    disabled={deleteMutation.isPending || retryMutation.isPending}
+                    aria-label={`Eliminar ${document.title}`}
+                    className="rounded-full border border-danger/40 px-4 py-2 text-xs font-bold text-ink transition hover:bg-danger/10 disabled:opacity-50"
+                  >
+                    Eliminar
+                  </button>
+                </div>
               </li>
             ))}
           </ul>

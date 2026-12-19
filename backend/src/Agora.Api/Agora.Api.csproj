@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
+    <UserSecretsId>agora-api-local</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
@@ -10,6 +11,7 @@
     <ProjectReference Include="..\Modules\Identity\Agora.Modules.Identity\Agora.Modules.Identity.csproj" />
     <ProjectReference Include="..\Modules\Knowledge\Agora.Modules.Knowledge\Agora.Modules.Knowledge.csproj" />
     <ProjectReference Include="..\Modules\Profiles\Agora.Modules.Profiles\Agora.Modules.Profiles.csproj" />
+    <ProjectReference Include="..\Modules\Social\Agora.Modules.Social\Agora.Modules.Social.csproj" />
   </ItemGroup>
 
   <ItemGroup>

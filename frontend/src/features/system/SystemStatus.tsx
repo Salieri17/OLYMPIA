@@ -4,16 +4,16 @@ type ServiceState = 'checking' | 'online' | 'offline' | 'unknown';
 
 const dotStyles: Record<ServiceState, string> = {
   checking: 'animate-pulse-soft bg-ink/25',
-  online: 'bg-emerald-500',
-  offline: 'bg-coral',
-  unknown: 'bg-amber-400',
+  online: 'bg-success',
+  offline: 'bg-danger',
+  unknown: 'bg-warning',
 };
 
 const badgeStyles: Record<ServiceState, string> = {
   checking: 'bg-ink/5 text-ink/65',
-  online: 'bg-mint/25 text-ink',
-  offline: 'bg-coral/20 text-ink',
-  unknown: 'bg-amber-400/20 text-ink',
+  online: 'bg-success/15 text-ink',
+  offline: 'bg-danger/15 text-ink',
+  unknown: 'bg-warning/15 text-ink',
 };
 
 interface StatusTileProps {
@@ -92,22 +92,22 @@ export function SystemStatus() {
 
   const summaryDot =
     dbState === 'online'
-      ? 'bg-emerald-500'
+      ? 'bg-success'
       : apiState === 'checking' || dbState === 'checking'
         ? dotStyles.checking
-        : 'bg-coral';
+        : 'bg-danger';
 
   return (
     <section id="sistema" aria-labelledby="system-title" className="scroll-mt-6">
       <div className="relative overflow-hidden rounded-[2rem] border border-ink/10 bg-panel/80 p-6 shadow-soft backdrop-blur sm:p-9 lg:p-10">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-violet/10 blur-3xl"
+          className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-accent/10 blur-3xl"
         />
 
         <div className="relative grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-12">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent-text">
               Estado del sistema
             </p>
             <h2
@@ -126,7 +126,7 @@ export function SystemStatus() {
                 type="button"
                 onClick={() => void refetch()}
                 disabled={isFetching}
-                className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-cream transition hover:bg-violet disabled:cursor-not-allowed disabled:opacity-65"
+                className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-cream transition hover:bg-accent hover:text-white disabled:cursor-not-allowed disabled:opacity-65"
               >
                 <svg
                   viewBox="0 0 20 20"

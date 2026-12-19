@@ -30,6 +30,23 @@ describe('AvatarPreview', () => {
     }
   });
 
+  it('aplica colores por defecto cuando recibe un color vacío o inválido', () => {
+    const { container } = render(
+      <AvatarPreview
+        bodyCode="body-round"
+        faceCode="face-smile"
+        outfitCode="outfit-explorer"
+        bodyColor=""
+        outfitColor="negro"
+        material="matte"
+        animation="idle"
+      />,
+    );
+
+    expect(container.querySelector('[data-layer="body"]')).toHaveAttribute('fill', '#6C4DF6');
+    expect(container.querySelector('[data-layer="outfit"] path')).toHaveAttribute('fill', '#C8F169');
+  });
+
   it('omite las capas opcionales cuando no hay complementos', () => {
     const { container } = render(
       <AvatarPreview

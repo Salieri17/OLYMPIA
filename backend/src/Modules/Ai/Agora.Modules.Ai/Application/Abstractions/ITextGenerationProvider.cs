@@ -4,6 +4,8 @@ namespace Agora.Modules.Ai.Application.Abstractions;
 
 public sealed record AiContextSnippet(string DocumentTitle, string Content);
 
+public sealed record AiDialogueTurn(string Role, string Content);
+
 public sealed record AiCharacterDialogueContext(
     string Code,
     string Name,
@@ -13,7 +15,7 @@ public sealed record AiCharacterDialogueContext(
     string SpeakingStyle,
     string Greeting,
     string RelationshipLevel,
-    IReadOnlyList<string> RecentMessages,
+    IReadOnlyList<AiDialogueTurn> RecentTurns,
     IReadOnlyList<string> Memories);
 
 public sealed record AiGenerationRequest(
@@ -25,14 +27,18 @@ public sealed record AiGenerationRequest(
     int QuestionCount,
     IReadOnlyList<AiContextSnippet> Context,
     AiCharacterDialogueContext? Character,
-    string? UserMessage);
+    string? UserMessage,
+    string? SocialContext = null,
+    string? SocialKind = null);
 
 public sealed record AiGenerationResult(
     string Content,
     string Provider,
     string Model,
     long InputUnits,
-    long OutputUnits);
+    long OutputUnits,
+    decimal CostEstimateUsd = 0m,
+    int Attempts = 1);
 
 public interface ITextGenerationProvider
 {

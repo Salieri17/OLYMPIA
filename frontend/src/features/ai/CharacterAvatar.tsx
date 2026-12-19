@@ -57,7 +57,7 @@ export function CharacterAvatar({
         animation={animation}
         ariaLabel={`${name}, personaje IA`}
       />
-      <span className="absolute -right-1 -top-1 z-10 rounded-full bg-lime px-1.5 py-0.5 text-[9px] font-extrabold text-[#171526] shadow">
+      <span className="absolute -right-1 -top-1 z-10 rounded-full bg-accent px-1.5 py-0.5 text-[9px] font-extrabold text-white shadow">
         IA
       </span>
     </div>

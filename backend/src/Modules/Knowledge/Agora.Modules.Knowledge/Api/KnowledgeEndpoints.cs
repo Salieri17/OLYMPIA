@@ -31,6 +31,7 @@ public static class KnowledgeApiExtensions
         services.AddScoped<IKnowledgeRepository, KnowledgeRepository>();
         services.AddScoped<KnowledgeService>();
         services.AddScoped<IKnowledgeContextService>(provider => provider.GetRequiredService<KnowledgeService>());
+        services.AddScoped<IKnowledgeLessonSource>(provider => provider.GetRequiredService<KnowledgeService>());
         services.Configure<KnowledgeOptions>(configuration.GetSection("Knowledge"));
         services.AddScoped<DocumentProcessor>();
         services.AddSingleton<TextChunker>();
@@ -174,6 +175,35 @@ public static class KnowledgeApiExtensions
             .RequireAuthorization(Permissions.KnowledgeUpdate)
             .WithName("DeleteKnowledgeDocument")
             .WithSummary("Elimina un documento privado propio, sus fragmentos y su archivo almacenado.");
+
+        knowledge.MapPost("/documents/{id:guid}/retry", async (
+                Guid id,
+                ClaimsPrincipal principal,
+                KnowledgeService knowledgeService,
+                CancellationToken cancellationToken) =>
+            {
+                var ownerId = GetUserId(principal);
+                if (ownerId is null)
+                {
+                    return Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "No autenticado");
+                }
+
+                var result = await knowledgeService.RetryAsync(ownerId.Value, id, cancellationToken);
+                return result.Status switch
+                {
+                    KnowledgeRetryStatus.Ok => Results.Ok(result.Document),
+                    KnowledgeRetryStatus.NotFound => Results.Problem(
+                        statusCode: StatusCodes.Status404NotFound,
+                        title: "Documento no encontrado"),
+                    _ => Results.Problem(
+                        statusCode: StatusCodes.Status409Conflict,
+                        title: "No se puede reintentar",
+                        detail: result.Message),
+                };
+            })
+            .RequireAuthorization(Permissions.KnowledgeUpdate)
+            .WithName("RetryKnowledgeDocument")
+            .WithSummary("Reinicia el procesamiento de un documento privado propio que haya fallado.");
 
         knowledge.MapPost("/search", async (
                 SearchKnowledgeRequest request,

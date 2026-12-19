@@ -139,6 +139,15 @@ export async function deleteKnowledgeDocument(documentId: string): Promise<void>
   await deleteJson<void>(`/knowledge/documents/${documentId}`);
 }
 
+export async function retryKnowledgeDocument(documentId: string): Promise<KnowledgeDocument> {
+  const payload = await postJson<unknown>(`/knowledge/documents/${documentId}/retry`);
+  if (!isKnowledgeDocument(payload)) {
+    throw new ApiError('La API devolvió un documento con un formato inesperado.', 200);
+  }
+
+  return payload;
+}
+
 export async function searchKnowledge(input: {
   query: string;
   limit?: number;

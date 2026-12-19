@@ -47,6 +47,19 @@ public sealed class AiEndpointsTests
         Assert.Equal("Guía de astronomía", astra.Role);
         Assert.NotNull(astra.CanonicalRelations);
         Assert.NotEmpty(astra.VisualShape);
+        Assert.All(characters, character =>
+        {
+            Assert.Matches("^#[0-9A-Fa-f]{6}$", character.BodyColor);
+            Assert.Matches("^#[0-9A-Fa-f]{6}$", character.OutfitColor);
+            Assert.Matches("^#[0-9A-Fa-f]{6}$", character.AccentColor);
+            Assert.Matches("^#[0-9A-Fa-f]{6}$", character.SecondaryColor);
+            Assert.False(string.IsNullOrWhiteSpace(character.BodyCode));
+            Assert.False(string.IsNullOrWhiteSpace(character.FaceCode));
+            Assert.False(string.IsNullOrWhiteSpace(character.OutfitCode));
+            Assert.False(string.IsNullOrWhiteSpace(character.Material));
+            Assert.False(string.IsNullOrWhiteSpace(character.Animation));
+            Assert.True(character.Age > 0);
+        });
 
         var detail = await client.GetFromJsonAsync<CharacterResponse>($"/api/ai/characters/{astra.Id}");
         Assert.NotNull(detail);
@@ -73,8 +86,8 @@ public sealed class AiEndpointsTests
         Assert.Equal("basico", explanation.Level);
         Assert.False(string.IsNullOrWhiteSpace(explanation.Explanation));
         Assert.NotEmpty(explanation.KeyPoints);
-        Assert.Equal("local-template", explanation.Provider);
-        Assert.Equal("agora-local-template-v1", explanation.Model);
+        Assert.Equal("local-dialogue", explanation.Provider);
+        Assert.Equal("agora-local-dialogue-v2", explanation.Model);
 
         using var scope = factory.Services.CreateScope();
         var aiDb = scope.ServiceProvider.GetRequiredService<AiDbContext>();
@@ -210,7 +223,7 @@ public sealed class AiEndpointsTests
         Assert.Equal(6, firstReply.Relationship.InteractionCount);
         Assert.Equal(12, firstReply.Relationship.Familiarity);
         Assert.Equal("cercano", firstReply.Relationship.Level);
-        Assert.Equal("local-template", firstReply.Provider);
+        Assert.Equal("local-dialogue", firstReply.Provider);
 
         var conversation = await client.GetFromJsonAsync<ConversationResponse>(
             $"/api/ai/characters/{astra.Id}/conversation");
@@ -238,6 +251,50 @@ public sealed class AiEndpointsTests
         using var scope = factory.Services.CreateScope();
         var aiDb = scope.ServiceProvider.GetRequiredService<AiDbContext>();
         Assert.Equal(6, await aiDb.UsageLogs.CountAsync(log => log.Capability == AiCapability.CharacterDialogue && log.Success));
+    }
+
+    [Fact]
+    public async Task CharacterChat_CasualConversation_RespondsNaturallyWithoutRepeatingTemplates()
+    {
+        using var factory = new AuthApiFactory();
+        using var client = await CreateAuthenticatedClientAsync(factory, "ai.casual@example.com");
+        var characters = await client.GetFromJsonAsync<IReadOnlyList<CharacterResponse>>("/api/ai/characters");
+        var astra = Assert.Single(characters!, character => character.Code == "astra");
+
+        var messages = new[]
+        {
+            "Hola",
+            "¿Cómo estás?",
+            "Hoy estoy cansado",
+            "Me gusta leer sobre estrellas",
+            "sí",
+            "Gracias",
+            "¿Eres humana o eres IA?",
+            "Cuéntame algo",
+        };
+        var replies = new List<string>();
+        foreach (var message in messages)
+        {
+            var response = await client.PostAsJsonAsync(
+                $"/api/ai/characters/{astra.Id}/chat",
+                new ChatRequest(message));
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var chat = await response.Content.ReadFromJsonAsync<ChatResponse>();
+            Assert.NotNull(chat);
+            Assert.False(string.IsNullOrWhiteSpace(chat.Reply));
+            Assert.True(chat.Reply.Length <= 1900);
+            replies.Add(chat.Reply);
+        }
+
+        Assert.Contains("hola", replies[0], StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("estrellas", replies[3], StringComparison.OrdinalIgnoreCase);
+        Assert.True(
+            replies[2].Contains("siento", StringComparison.OrdinalIgnoreCase) ||
+            replies[2].Contains("Entiendo", StringComparison.OrdinalIgnoreCase),
+            $"La respuesta a un estado de ánimo negativo debería reflejar empatía: {replies[2]}");
+        Assert.DoesNotContain("Sobre «", string.Join("\n", replies), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(replies.Count, replies.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Contains("IA", replies[6], StringComparison.OrdinalIgnoreCase);
     }
 
     private static async Task<HttpClient> CreateAuthenticatedClientAsync(AuthApiFactory factory, string email)

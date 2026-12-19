@@ -1,7 +1,7 @@
 # Informe — Fase 4: AI Engine
 
 - **Fecha:** 2026-12-16
-- **Estado:** Completada y validada por el usuario. **Fase 5 — Social Feed pendiente de inicio.**
+- **Estado:** Completada y validada por el usuario. **Fase 5 — Social Feed implementada (pendiente de validación; ver [phase-5.md](phase-5.md)).**
 - **Alcance:** exclusivamente Fase 4. No se implementaron feed social, publicaciones comunitarias, aprendizaje adaptativo, economía ni marketplace.
 
 ## 1. Objetivo
@@ -199,3 +199,41 @@ docs/product/roadmap.md
 ## 9. Conclusión
 
 La Fase 4 queda implementada y verificada: módulo `Ai` con proveedor desacoplado y adaptador local documentado como limitación, explicaciones y quizzes validados, etiquetado IA, registro de uso, 8 personajes canónicos con memoria acotada, relaciones, aislamiento, borrado y UI `/ia`; 25 pruebas backend y 15 frontend en verde, migración aplicada y flujo real completo verificado contra PostgreSQL local. Además se corrigió el bloqueo del PDF grande con timeout y recuperación de documentos atascados. **No se avanzó a la Fase 5.**
+
+## 10. Ajustes posteriores (2026-12-17): conversación casual, espera/revelado progresivo y apariencia de personajes
+
+Tras la validación de la Fase 4, el usuario señaló que las conversaciones sonaban robóticas, que la respuesta aparecía de golpe y que algunos personajes se veían en negro o sin modelo. Se corrigieron antes de iniciar la Fase 5:
+
+### 10.1 Conversación de personajes
+
+- **Proveedor local renovado:** `LocalDialogueTextGenerationProvider` (`local-dialogue` / `agora-local-dialogue-v2`) sustituye a `LocalTemplateTextGenerationProvider`. Usa un motor por intención y persona con variación para evitar repetir respuestas: saludos, cómo estás, gratitud, despedida, identidad/edad/IA, capacidades, emociones positivas/negativas, cumplidos, críticas, chistes, anécdotas, actividad, gustos, opiniones, preguntas, respuestas cortas sí/no, gustos/planes del usuario, charla cotidiana y recuerdos. Sigue siendo un proveedor local sin red y **no un LLM real**; las explicaciones y quizzes continúan siendo plantillas deterministas.
+- **Historial multi-turno tipado:** `AiCharacterDialogueContext` usa `AiDialogueTurn` (`user`/`assistant`). `OpenAiCompatibleTextGenerationProvider` envía el historial reciente como mensajes separados `system`/`user`/`assistant` y el contexto de personalidad, relación y recuerdos en el prompt de sistema, para que un modelo real mantenga el hilo. Se añadieron pruebas unitarias del payload enviado.
+- **Prompts más naturales:** `Prompts/Shared/rules.md` y `AiPromptTemplates.BuildCharacterDialogue` refuerzan tono de chat, longitud variable, evitar listas/muletillas y recitar recuerdos.
+- **Proveedor real documentado:** `README.md` explica cómo activar `Ai:Provider=openai-compatible` con OpenAI/Ollama/LM Studio (`Ai:OpenAiCompatible:BaseUrl`, `ApiKey`, `Model`, `Temperature`, `MaxTokens`) sin versionar claves. No había credenciales externas configuradas en el entorno, por lo que la verificación real se hizo con el proveedor local.
+
+### 10.2 Experiencia de chat (frontend)
+
+- `AiStudioPage` muestra el mensaje del usuario de forma optimista, un indicador visual y accesible «{personaje} está escribiendo…» con puntos animados y una **espera mínima de 1 s**, y después revela la respuesta de forma progresiva con chunking (~60 ticks máx., 24 ms) y cursor parpadeante.
+- Se respeta `prefers-reduced-motion` (la respuesta se muestra completa), hay autoscroll, se bloquean envío/borrado/cambio de personaje mientras se responde, y si el envío falla se restaura el texto al campo. La caché de conversación se actualiza de forma optimista y se invalida/refresca en segundo plano.
+
+### 10.3 Apariencia canónica de personajes (corrección del negro)
+
+- **Causa raíz:** las filas sembradas antes de `AddCharacterAvatarSpecs` quedaron con `body_color`/`outfit_color` y códigos vacíos (`""`); un `fill=""` en SVG se pinta en negro. Además `Orion` usaba un color de cuerpo casi negro (`#2D2A45`).
+- **Fuente única de defaults por personalidad:** `CharacterVisualDefaults` define edad, cuerpo, rostro, traje, complementos, efecto, colores, material y animación de los 8 personajes; `AiDatabaseInitializer` lo usa para sembrar/sincronizar y `AiCharacterService` lo aplica como respaldo si una fila trae un valor alfa/color inválido. Se cambió el color de Orion a `#5C6BFF` (acento) manteniendo su apariencia canónica.
+- **Migración de reparación:** `20261217100000_BackfillCharacterAvatarDefaults` actualiza las filas existentes de los 8 personajes con sus valores canónicos; aplicada en el PostgreSQL local.
+- **Defensa en frontend:** `AvatarPreview` valida `#RRGGBB` y sustituye colores vacíos/inválidos por los colores por defecto, por lo que ningún avatar (usuario o IA) puede volver a pintarse en negro por un valor vacío.
+
+### 10.4 Verificación real de estos ajustes
+
+| Comprobación | Comando | Resultado |
+| --- | --- | --- |
+| Formato backend | `dotnet format backend/Agora.sln --verify-no-changes --no-restore` | Exit code 0 |
+| Build + pruebas backend | `dotnet test backend/Agora.sln --configuration Release` | **28/28 pruebas pasan**, 0 fallos (25 previas + 1 de conversación casual y apariencia + 2 del adaptador OpenAI-compatible) |
+| Lint frontend | `npm run lint` | Exit code 0 |
+| Tipos frontend | `npm run typecheck` | Exit code 0 |
+| Pruebas frontend | `npm test` | **8 archivos, 16/16 pruebas pasan** |
+| Build frontend | `npm run build` | Éxito; JS 460.11 kB (133.79 kB gzip), CSS 57.08 kB (13.46 kB gzip) |
+| Migración real | API + PostgreSQL 17.12 local | `20261217100000_BackfillCharacterAvatarDefaults` aplicada; filas reparadas |
+| Smoke real | proxy/API + PostgreSQL | 8 personajes con colores válidos (`Astra #6C4DF6/#8ED8FF`, `Orion #5C6BFF/#8ED8FF`); conversación `Hola` → `¿Cómo estás?` → `Hoy estoy cansado` → `Me gusta leer sobre estrellas` → `sí` → `Gracias` con respuestas distintas y contextuales; proveedor `local-dialogue/agora-local-dialogue-v2` |
+
+> **Nota de entorno:** en la terminal de VS Code hay variables `CustomAfterMicrosoftCommonTargets`/`CustomAfterMicrosoftCommonCrossTargetingTargets` que apuntan a una tarea de la extensión C# DevKit compilada para .NET 10 y rompen `dotnet test` con SDK 9; las verificaciones se ejecutaron limpiando esas dos variables en la sesión. No se modificó el repositorio por ello.

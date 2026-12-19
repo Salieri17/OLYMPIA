@@ -12,6 +12,8 @@ using Agora.Modules.Knowledge.Application;
 using Agora.Modules.Knowledge.Infrastructure.Persistence;
 using Agora.Modules.Profiles.Api;
 using Agora.Modules.Profiles.Infrastructure.Persistence;
+using Agora.Modules.Social.Api;
+using Agora.Modules.Social.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -39,6 +41,7 @@ builder.Services.AddProfilesModule(builder.Configuration);
 builder.Services.AddAvatarModule(builder.Configuration);
 builder.Services.AddKnowledgeModule(builder.Configuration);
 builder.Services.AddAiModule(builder.Configuration);
+builder.Services.AddSocialModule(builder.Configuration);
 
 var maxKnowledgeFileSize = builder.Configuration.GetValue<long?>("Knowledge:MaxFileSizeBytes")
     ?? KnowledgeLimits.DefaultMaxFileSizeBytes;
@@ -64,6 +67,7 @@ app.MapProfileEndpoints();
 app.MapAvatarEndpoints();
 app.MapKnowledgeEndpoints();
 app.MapAiEndpoints();
+app.MapSocialEndpoints();
 
 if (app.Configuration.GetValue("Database:InitializeOnStartup", false))
 {
@@ -74,6 +78,7 @@ if (app.Configuration.GetValue("Database:InitializeOnStartup", false))
         await AvatarDatabaseInitializer.InitializeAsync(app.Services);
         await KnowledgeDatabaseInitializer.InitializeAsync(app.Services);
         await AiDatabaseInitializer.InitializeAsync(app.Services);
+        await SocialDatabaseInitializer.InitializeAsync(app.Services);
     }
     catch (Exception exception)
     {

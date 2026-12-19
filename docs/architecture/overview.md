@@ -1,6 +1,6 @@
 # Arquitectura — Agora
 
-> Estado: Fase 4. Este documento describe la arquitectura vigente y la dirección aprobada para las siguientes fases. Las decisiones se registran en [`docs/decisions/`](../decisions/README.md).
+> Estado: Fase 5. Este documento describe la arquitectura vigente y la dirección aprobada para las siguientes fases. Las decisiones se registran en [`docs/decisions/`](../decisions/README.md).
 
 ## 1. Resumen
 
@@ -26,7 +26,8 @@ Navegador
 │  ├─ Profiles (perfil del usuario)    │
 │  ├─ Avatar (personaje modular)       │
 │  ├─ Knowledge (documentos privados)  │
-│  └─ Ai (contenido y personajes IA)   │
+│  ├─ Ai (contenido y personajes IA)   │
+│  └─ Social (feed y publicaciones)    │
 └───────┬──────────────────┬───────────┘
         │ Npgsql / EF Core │ archivos (IDocumentStorage local en dev)
         ▼                  ▼
@@ -35,6 +36,7 @@ Navegador
 │ pgvector             │  │ documentos (fuera de Git)    │
 │  Identity/Profiles/  │  └──────────────────────────────┘
 │  Avatar/Knowledge    │
+│  Ai/Social           │
 └──────────────────────┘
         ▲
         │ polling de pendientes (BackgroundService)
@@ -44,7 +46,7 @@ Navegador
 └──────────────────────────────────────┘
 ```
 
-En Fase 4 existen cuentas de usuario (registro, login, logout, sesión), perfil propio, roles/permisos, avatares modulares, conocimiento personal privado (documentos TXT/MD/PDF, worker, fragmentación, embeddings, búsqueda con pgvector) y un motor de IA con explicaciones/quizzes validados, 8 personajes IA canónicos, memoria acotada, relaciones, etiquetado IA y registro de uso. El proveedor de IA actual es local por plantillas (sin claves externas). No hay feed social, aprendizaje adaptativo, economía ni marketplace; los personajes IA no usan el editor de avatares de usuario.
+En Fase 5 existen cuentas de usuario (registro, login, logout, sesión), perfil propio, roles/permisos, avatares modulares, conocimiento personal privado (documentos TXT/MD/PDF, worker, fragmentación, embeddings, búsqueda con pgvector), un motor de IA con explicaciones/quizzes validados, 8 personajes IA canónicos con memoria/relaciones/etiquetado y registro de uso, y un feed social con publicaciones, comentarios, reacciones, guardados, seguidores, señales de personalización, interacciones IA acotadas y feeds «Para ti»/«Siguiendo»/«Guardados». El proveedor de IA actual es local sin red (`local-dialogue`, motor conversacional por intención y persona; no es un LLM real) y se puede activar un proveedor compatible con OpenAI/Ollama mediante configuración. No hay aprendizaje adaptativo, reputación/XP, moderación, economía ni marketplace; los personajes IA no usan el editor de avatares de usuario.
 
 ## 2. Principios arquitectónicos
 
@@ -57,7 +59,7 @@ En Fase 4 existen cuentas de usuario (registro, login, logout, sesión), perfil 
 
 ## 3. Backend: monolito modular
 
-### 3.1 Estado actual (Fase 4)
+### 3.1 Estado actual (Fase 5)
 
 ```text
 backend/
@@ -101,20 +103,26 @@ backend/
 │   └── Api/KnowledgeEndpoints.cs     # AddKnowledgeModule / MapKnowledgeEndpoints
 ├── src/Modules/Ai/Agora.Modules.Ai/
 │   ├── Domain/                       # AiCharacter, mensajes, memorias, relaciones, usage log
-│   ├── Application/                  # AiContentService, AiCharacterService, prompts, validador, puertos
+│   ├── Application/                  # AiContentService, AiCharacterService, AiSocialTextService, prompts, validador, puertos
 │   ├── Infrastructure/
 │   │   ├── Persistence/              # AiDbContext, repositorio, inicializador con 8 personajes, migraciones
-│   │   └── Providers/                # LocalTemplateTextGenerationProvider
+│   │   └── Providers/                # LocalDialogue y OpenAiCompatible
 │   └── Api/AiEndpoints.cs             # AddAiModule / MapAiEndpoints
+├── src/Modules/Social/Agora.Modules.Social/
+│   ├── Domain/                       # Post, comentario, reacción, guardado, feedback, follow
+│   ├── Application/                  # SocialService, FeedService, mapper, cuentas, contratos, repositorio
+│   ├── Infrastructure/
+│   │   └── Persistence/              # SocialDbContext, repositorio, inicializador con posts/comentarios IA, migraciones
+│   └── Api/SocialEndpoints.cs         # AddSocialModule / MapSocialEndpoints
 └── tests/Agora.Api.Tests/
 ```
 
 - **Host (`Agora.Api`)**: configura servicios, pipeline HTTP, ProblemDetails, OpenAPI, rate limiting, autenticación/autorización y mapeo de endpoints. Es el único proyecto desplegable.
 - **Módulos**: proyectos con carpetas `Domain`, `Application`, `Infrastructure` y `Api`. Se registran con extensiones `Add<Modulo>()` / `Map<Modulo>Endpoints()`.
-- **`AgoraDbContext`** del host sigue vacío y se usa para la readiness de PostgreSQL; cada módulo tiene su propio `DbContext` y migraciones (ADR 0006): Identity, Profiles, Avatar, Knowledge y Ai.
+- **`AgoraDbContext`** del host sigue vacío y se usa para la readiness de PostgreSQL; cada módulo tiene su propio `DbContext` y migraciones (ADR 0006): Identity, Profiles, Avatar, Knowledge, Ai y Social.
 - **Worker de conocimiento**: `KnowledgeProcessingWorker` (`BackgroundService`) se registra si `Knowledge:ProcessingEnabled=true` (activo en `Development`) y procesa documentos `pending` cada `Knowledge:ProcessingPollIntervalMs` (1500 ms por defecto). `DocumentProcessor` aplica timeout de 120 s a la extracción y `KnowledgeDatabaseInitializer` recupera documentos que llevan >5 min en `Processing` marcándolos `failed`.
-- **Proveedor de IA**: puerto `ITextGenerationProvider`; en desarrollo `LocalTemplateTextGenerationProvider` (`local-template` / `agora-local-template-v1`). Prompts en `AiPromptTemplates` backend; salidas validadas por `AiResponseValidator`; uso/errores/latencia/costo en `ai_usage_logs`.
-- **Pruebas de integración**: `WebApplicationFactory<Program>`. Los tests de salud sustituyen el check de PostgreSQL; los tests de autenticación/perfil/avatar/conocimiento/IA sustituyen los cinco contextos por EF Core InMemory con `Database:InitializeOnStartup=true`, `Knowledge:ProcessingEnabled=false` y un directorio temporal de almacenamiento. El procesamiento de documentos se invoca directamente con `DocumentProcessor` en tests. No requieren base real.
+- **Proveedor de IA**: puerto desacoplado `ILLMProvider` (`GenerateResponseAsync`, `GenerateStructuredResponseAsync`, `GenerateEmbeddingAsync`) con adaptador real `OpenAiCompatibleLlmProvider` para DeepSeek (`Ai:Provider=deepseek`) y APIs compatibles (`openai-compatible`), envuelto por `GuardedLlmProvider` (límite de entrada, rate limit, presupuesto diario estimado y deduplicación de solicitudes concurrentes) y expuesto a los servicios actuales mediante `LlmTextGenerationProvider` (`ITextGenerationProvider`). Incluye timeout por intento, reintentos para errores transitorios/JSON inválido, modelos por tarea, embeddings opcionales, costos por tarifas configurables y endpoints `GET /api/ai/provider` y `POST /api/ai/provider/test`. En desarrollo el proveedor por defecto sigue siendo `LocalDialogueTextGenerationProvider` (`local-dialogue` / `agora-local-dialogue-v2`), motor local sin red por intención y persona (no es un LLM real) que envía el historial como turnos separados cuando se usa el adaptador real. Prompts en `AiPromptTemplates` backend; salidas validadas por `AiResponseValidator`; uso/errores/latencia/costo en `ai_usage_logs`. Los personajes tienen apariencia canónica con valores por defecto según personalidad (`CharacterVisualDefaults`), se sincronizan al arrancar y se reparan con la migración `BackfillCharacterAvatarDefaults`; el frontend aplica colores de respaldo si recibe un valor inválido.
+- **Pruebas de integración**: `WebApplicationFactory<Program>`. Los tests de salud sustituyen el check de PostgreSQL; los tests de autenticación/perfil/avatar/conocimiento/IA/social sustituyen los seis contextos por EF Core InMemory con `Database:InitializeOnStartup=true`, `Knowledge:ProcessingEnabled=false` y un directorio temporal de almacenamiento. El procesamiento de documentos se invoca directamente con `DocumentProcessor` en tests; el feed social siembra sus datos IA en el inicializador. No requieren base real.
 
 ### 3.2 Estructura objetivo por módulo
 
@@ -145,10 +153,10 @@ Reglas de dependencia:
 | Profiles | Perfiles e identidad social | 1 | Implementado (perfil básico privado) |
 | Avatar | Personajes de usuario, componentes, inventario visual | 2 | Implementado (editor modular y persistencia) |
 | Knowledge | Fuentes, documentos, conceptos, privacidad | 3 | Implementado (documentos privados, worker, pgvector, búsqueda) |
-| AI Content | Generación de publicaciones, quizzes y explicaciones | 4 | Implementado en módulo `Ai` (explicaciones/quizzes; publicaciones de feed pendientes) |
+| AI Content | Generación de publicaciones, quizzes y explicaciones | 4 | Implementado en módulo `Ai` (explicaciones, quizzes, publicaciones sociales y de lección) |
 | AI Characters | Personajes IA, memoria y relaciones | 4 | Implementado en módulo `Ai` (8 personajes canónicos, memoria acotada, relaciones) |
-| Social | Seguidores, publicaciones, comentarios, reacciones | 5 | No iniciado |
-| Feed | Distribución, «Para ti» y «Siguiendo» | 5 | No iniciado |
+| Social | Seguidores, publicaciones, comentarios, reacciones | 5 | Implementado en módulo `Social` |
+| Feed | Distribución, «Para ti» y «Siguiendo» | 5 | Implementado en módulo `Social` (ranking explicable acotado) |
 | Learning | Evaluaciones, progreso y dominio conceptual | 6 | No iniciado |
 | Reputation | XP, logros y reputación | 7 | No iniciado |
 | Moderation | Reportes, revisión y seguridad | 7 (transversal desde su introducción) | No iniciado |
@@ -169,24 +177,26 @@ frontend/src/
 │   ├── knowledge/        # API de documentos privados y búsqueda semántica
 │   ├── ai/               # API de IA y CharacterAvatar canónico
 │   ├── profile/          # API de perfil
+│   ├── social/           # API de feed, publicaciones, comentarios, reacciones y seguimiento
 │   ├── system/           # estado del sistema
 │   └── theme/            # ThemeProvider, contexto y toggle
 ├── lib/                  # cliente HTTP centralizado
-├── pages/                # Home, Login, Register, Profile, AvatarEditor, Knowledge, AiStudio, ComingSoon, 404, Error
+├── pages/                # Home, HomeRoute, Feed, Explore, Login, Register, Profile, AvatarEditor, Knowledge, AiStudio, ComingSoon, 404, Error
 └── test/                 # configuración de pruebas
 ```
 
 - **React 19 + TypeScript estricto + Vite 8.**
 - **React Router 7** en modo data router (`createBrowserRouter`), con layout `AppLayout` y rutas:
-  - `/` Inicio; `/login`; `/register`; `/perfil` (protegida por sesión); `/avatar` (editor protegido por sesión); `/conocimiento` (biblioteca privada y búsqueda, protegida por sesión); `/ia` (estudio de IA protegido por sesión).
-  - `/explorar`, `/aprender`, `/comunidad`, `/mensajes`, `/marketplace`: páginas «próximamente» con la fase en la que llegarán.
+  - `/` Inicio (con sesión: feed social; sin sesión: portada pública); `/login`; `/register`; `/explorar` (directorio social, protegido por sesión); `/perfil` (protegida por sesión); `/avatar` (editor protegido por sesión); `/conocimiento` (biblioteca privada y búsqueda, protegida por sesión); `/ia` (estudio de IA protegido por sesión).
+  - `/aprender`, `/comunidad`, `/mensajes`, `/marketplace`: páginas «próximamente» con la fase en la que llegarán.
   - `*`: 404; `ErrorPage` como `errorElement`.
 - **Navegación responsive**: cabecera con navegación de escritorio (`lg+`) y barra inferior fija en móvil/tablet para las seis secciones principales; acciones de sesión y tema en cabecera.
 - **Sesión**: TanStack Query consulta `GET /api/auth/me`; login/registro actualizan la caché; logout la limpia. Las cookies van con `credentials: 'same-origin'`. `RequireAuth` protege `/perfil` y redirige a `/login`.
 - **Tema claro/oscuro**: tokens propios en `src/index.css` con `[data-theme="dark"]`; preferencia guardada en `localStorage` (`agora-theme`) con respaldo `prefers-color-scheme` y script inicial en `index.html` para evitar parpadeo. Botón accesible con `aria-label`.
 - **Editor de avatar**: `AvatarEditorPage` carga catálogo y estado con TanStack Query, muestra vista previa modular, pestañas por slot, inventario con piezas bloqueadas deshabilitadas, paleta de colores, materiales, animaciones, guardado con `PUT /api/avatar/me`, estado de cambios sin guardar y descarte. `AvatarPreview` compone capas SVG (mochila, efecto, cuerpo, traje, rostro, sombrero, accesorio) y animaciones CSS `avatar-animation-*`.
 - **Conocimiento personal**: `KnowledgePage` permite subir TXT/MD/PDF (multipart, título opcional), lista documentos privados con estado (`pending/processing/ready/failed`) y polling mientras hay procesos activos, elimina documentos y realiza búsquedas semánticas mostrando fragmentos, fuente y similitud. Errores de API/validación y estados vacíos/carga están cubiertos.
-- **Estudio de IA**: `AiStudioPage` con pestañas Explicaciones, Quizzes y Personajes IA; selección opcional de documento privado listo; etiquetas visibles de IA y proveedor/modelo; quiz autocorregible con explicación por pregunta; selector de 8 personajes con `CharacterAvatar` canónico e insignia IA; chat con historial, nivel de relación, recuerdos acotados y borrado de conversación/memoria.
+- **Feed social de estudio**: `FeedPage` en `/` para sesiones activas con diseño tipo red social (columnas, separadores y tema claro/oscuro), sin compositor de publicaciones de usuario por ahora. «Para ti» se genera **exclusivamente desde los documentos privados listos del usuario**: el backend divide el documento en lecciones ordenadas (hasta 12), genera publicaciones privadas por lección con personajes IA (`Idea clave`, `Dato curioso`, `Pregunta`, `Reto de comprobación`) y las desbloquea progresivamente. Incluye barra de búsqueda que filtra temas por lección y avisa cuando un tema pertenece a una lección más avanzada; bloque de progreso (`Lección X de N · %`), respuestas escritas evaluables con puntuación/retroalimentación y estado de lección (`social_lesson_progress`, `social_post_answers`). Se mantienen las pestañas «Siguiendo» y «Guardados», reacciones, comentarios, guardar, compartir, seguir/dejar de seguir y eliminar propias. `ExplorePage` en `/explorar` lista el directorio con seguimiento.
+- **Estudio de IA**: `AiStudioPage` con pestañas Explicaciones, Quizzes y Personajes IA; selección opcional de documento privado listo; etiquetas visibles de IA y proveedor/modelo; quiz autocorregible con explicación por pregunta; selector de 8 personajes con `CharacterAvatar` canónico e insignia IA; chat con historial, nivel de relación, recuerdos acotados y borrado de conversación/memoria. El chat muestra el mensaje optimista, un indicador «escribiendo…» con espera mínima de 1 s, revelado progresivo del texto (respetando `prefers-reduced-motion`), autoscroll y recuperación del mensaje si falla el envío.
 - **Cliente HTTP centralizado** en `src/lib/api-client.ts`: JSON, `credentials: 'same-origin'`, parseo de ProblemDetails, `ApiError` con errores por campo, tratamiento de 204, timeout/abort y error de red legible. Los componentes no llaman a `fetch` directamente.
 - **Manejo de errores**: validación de contrato de salud y de usuario/perfil en tiempo de ejecución, errores de formulario por campo y generales, estados de carga con skeleton, reintentos en perfil/sesión y `ErrorPage`.
 - **Accesibilidad**: HTML semántico, foco visible, `aria-live` para estados, `aria-invalid`/`aria-describedby` en formularios, enlace «Saltar al contenido», animaciones desactivadas con `prefers-reduced-motion`.
@@ -222,6 +232,18 @@ frontend/src/
   - `ai_memories` (`user_id`, `character_id`, resumen, fecha; máximo 5 por usuario/personaje).
   - `ai_relationships` (`user_id` + `character_id` PK, familiaridad, interacciones, última interacción).
   - `ai_usage_logs` (usuario, capacidad, proveedor, modelo, éxito, latencia, unidades, costo estimado, error, fecha).
+- **Fase 5 — tablas sociales** (en `SocialDbContext`, PostgreSQL; migración `InitialSocial`):
+  - `social_posts` (`author_type`, `author_id`, `owner_id`, `content`, `visibility`, `topics`, `is_ai_generated`, `source_type`, `provenance`, `license`, `permissions`, `moderation_status`, `attribution`, `ai_provider`, `ai_model`, fechas).
+  - `social_comments` (`post_id` FK cascade, autor polimórfico, `parent_comment_id`, contenido, procedencia/IA, fecha).
+  - `social_post_reactions` (`post_id`, `actor_type`, `actor_id`, `type`, fecha; PK compuesta).
+  - `social_saved_posts` (`post_id`, `user_id`, fecha; PK compuesta).
+  - `social_post_feedback` (`post_id`, `user_id`, `signal`, fechas; PK compuesta).
+  - `social_follows` (`follower_user_id`, `target_type`, `target_id`, fecha; PK compuesta).
+  - `social_lessons` (`owner_id`, `document_id`, `lesson_number`, `document_title`, `title`, `topic_key`, `keywords_csv`, `source_excerpt`, `start_chunk_index`, `end_chunk_index`, fechas): lecciones privadas derivadas de documentos privados.
+  - `social_lesson_progress` (`lesson_id`, `user_id`, `score`, `attempts`, `completed`, `completed_at`, `updated_at`; PK compuesta): progreso de conocimiento por lección.
+  - `social_post_answers` (`post_id`, `user_id`, `content`, `last_score`, `best_score`, `attempts`, `feedback`, `updated_at`; PK compuesta): respuestas escritas evaluadas.
+  - Migración `AddLessonsAndAnswerProgress`; `social_posts` amplía `kind`, `lesson_id`, `sort_order`, `answer_prompt`, `reference_answer`, `key_concepts` y visibilidad `private` (`owner-only`).
+  - El inicializador siembra 16 posts IA públicos, 9 comentarios IA y 7 reacciones IA de ejemplo (usados en «Siguiendo»/semillas); «Para ti» usa las lecciones privadas del usuario. Al eliminar un documento privado se eliminan sus lecciones y publicaciones derivadas.
 - **Almacenamiento de documentos:** `IDocumentStorage`; en desarrollo `LocalDocumentStorage` escribe en `%LOCALAPPDATA%\Agora\knowledge` (configurable con `Knowledge:StoragePath`), separado por propietario y fuera de PostgreSQL/Git. El adaptador S3-compatible queda pendiente (ADR 0008).
 - **Inicialización**: migraciones y siembra de roles/permisos al arrancar solo si `Database:InitializeOnStartup=true` (activo en `Development`); si la base falla, la API sigue viva y readiness devuelve `503`.
 - **Archivos:** los documentos grandes irán a almacenamiento compatible con S3 con controles de acceso; nunca directamente en PostgreSQL. No se añade S3 en Fase 1.
@@ -244,7 +266,7 @@ No hay integración de IA en Fase 1. La dirección aprobada (ADR-0004) es:
 - La API falla al arrancar si falta `ConnectionStrings:Default`.
 - `appsettings.Development.json` contiene solo credenciales locales de desarrollo; no se versionan secretos reales ni `.env`.
 - **Autenticación**: cookie `agora.auth` `HttpOnly`, `SameSite=Lax`, `SecurePolicy=SameAsRequest`, 7 días deslizantes. Contraseñas con `PasswordHasher<User>` de ASP.NET Core Identity.
-- **Autorización en backend**: políticas por permiso (`profile:read`, `profile:update`, `avatar:read`, `avatar:update`, `knowledge:read`, `knowledge:update`, `ai:read`, `ai:use`, `admin:users:read`) basadas en claims de la cookie. Endpoints de perfil, avatar, conocimiento, IA y administración exigen permiso; el frontend solo oculta/redirige UX. La apariencia del avatar valida catálogo, slot, inventario, paleta, material y animación en backend; la IA valida entradas/salidas y el contexto de conocimiento se filtra por propietario.
+- **Autorización en backend**: políticas por permiso (`profile:read`, `profile:update`, `avatar:read`, `avatar:update`, `knowledge:read`, `knowledge:update`, `ai:read`, `ai:use`, `social:read`, `social:write`, `admin:users:read`) basadas en claims de la cookie. Los endpoints de `/api/social` exigen sesión y permiso; la visibilidad `followers` se valida en backend (404 para quien no sigue al autor) y cada propietario solo puede borrar sus posts/comentarios. Endpoints de perfil, avatar, conocimiento, IA y administración exigen permiso; el frontend solo oculta/redirige UX. La apariencia del avatar valida catálogo, slot, inventario, paleta, material y animación en backend; la IA valida entradas/salidas y el contexto de conocimiento se filtra por propietario.
 - **Aislamiento de conocimiento:** todas las consultas de documentos, detalle, eliminación y búsqueda filtran por `owner_id` del usuario autenticado; acceder a un documento ajeno devuelve `404`. Los archivos se guardan en carpeta por propietario y `LocalDocumentStorage` rechaza claves/rutas que no pertenezcan al propietario. Los documentos son siempre privados; no hay endpoint público.
 - **Rate limiting**: ventana fija por IP en `/api/auth/register` y `/api/auth/login` (20/min por defecto, configurable), respuesta 429 ProblemDetails.
 - **Errores de login genéricos** para no filtrar existencia de cuentas; el cuerpo de ProblemDetails no incluye trazas en producción.
@@ -276,11 +298,17 @@ No hay integración de IA en Fase 1. La dirección aprobada (ADR-0004) es:
   - `LocalHashingEmbeddingProvider` produce embeddings deterministas léxicos, no semántica real; se sustituirá por un proveedor real a través de `IEmbeddingProvider` en Fase 4.
   - Almacenamiento local en disco, no S3; el worker hace polling simple no apto aún para múltiples instancias; PDFs escaneados sin OCR o PDFs muy complejos pueden fallar o agotar el timeout de 120 s; sin antivirus/cuotas/dedupe/versionado/reintentos; búsqueda sin umbral de similitud.
 - **IA — limitaciones de Fase 4:**
-  - `LocalTemplateTextGenerationProvider` no es un modelo de lenguaje real: explicaciones/quizzes son plantillas y el diálogo de personajes es guion determinista. Falta proveedor/modelo real con claves, presupuesto y política de datos.
+  - `LocalDialogueTextGenerationProvider` no es un modelo de lenguaje real: explicaciones/quizzes son plantillas y el diálogo es un motor por intención/persona con variación, sin razonamiento abierto. El adaptador compatible con OpenAI ya soporta un modelo real con historial multi-turno; falta decidir proveedor/modelo, claves, presupuesto y política de datos.
   - Embeddings de conocimiento siguen siendo léxicos (`local-hash-384-v1`).
   - No hay generación de publicaciones para feed ni persistencia de explicaciones/quizzes; solo respuesta y registro de uso.
   - Sin moderación de contenido IA ni rate limiting específico en `/api/ai`; logs de uso sin panel de administración y costo 0 con proveedor local.
   - Memoria/relaciones heurísticas (resumen truncado, familiaridad +2); identidad visual 2D SVG por especificaciones sembradas.
+- **Social — limitaciones de Fase 5:**
+  - La evaluación de respuestas es local/heurística (cobertura de palabras clave, extensión y conectores), no un modelo pedagógico ni garantiza aprendizaje real; el título/temas de lección se extraen por frecuencia de términos del documento (pueden quedar en el idioma del material).
+  - El compositor de publicaciones de usuario está oculto en la UI (los endpoints siguen existiendo para la futura fase de reputación); no hay moderación, reportes, bloqueo, reputación ni antigüedad; los posts de usuario se guardan con `moderation_status=not_reviewed`.
+  - «Para ti» se genera bajo demanda al abrir/consultar el feed (sin worker de generación ambiental); sin rate limiting/antispam específico en `/api/social`, sin edición de posts/comentarios, sin página de detalle de post ni contador de compartidos.
+  - Sin tiempo real/SignalR, notificaciones ni mensajería/chat lateral; los avatares de usuarios se muestran como iniciales en el feed (los de personajes IA sí usan `CharacterAvatar`).
+  - `InitialSocial`, `AddLessonsAndAnswerProgress` y el seed se validaron contra PostgreSQL 17.12 local, no en Docker.
 - **Sin administrador sembrado ni UI de roles:** el rol `Admin` existe y protege `/api/admin/users`, pero la promoción inicial es manual en base de datos.
 - **Sin CI ni remoto Git:** no hay pipeline remoto todavía; las verificaciones son locales. Se definirá al conectar el repositorio a un remoto.
 - **Nombre e identidad provisionales.** «Agora» y la dirección visual son propuestas de trabajo; no constituyen una decisión definitiva de marca.

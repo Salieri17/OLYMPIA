@@ -87,7 +87,7 @@ export function AppLayout() {
                   type="button"
                   onClick={handleLogout}
                   disabled={logoutMutation.isPending}
-                  className="rounded-full bg-ink px-3.5 py-2 text-xs font-bold text-cream transition hover:bg-violet disabled:opacity-60 sm:text-sm"
+                  className="rounded-full bg-ink px-3.5 py-2 text-xs font-bold text-cream transition hover:bg-accent hover:text-white disabled:opacity-60 sm:text-sm"
                 >
                   {logoutMutation.isPending ? 'Saliendo…' : 'Salir'}
                 </button>
@@ -102,7 +102,7 @@ export function AppLayout() {
                 </Link>
                 <Link
                   to="/register"
-                  className="rounded-full bg-violet px-3 py-2 text-xs font-bold text-white transition hover:bg-violet-dark sm:px-4 sm:text-sm"
+                  className="rounded-full bg-accent px-3 py-2 text-xs font-bold text-white transition hover:bg-accent-strong sm:px-4 sm:text-sm"
                 >
                   Crear cuenta
                 </Link>
@@ -118,7 +118,7 @@ export function AppLayout() {
 
       <footer className="border-t border-ink/10 pb-24 lg:pb-0">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-7 text-xs text-ink/65 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <p className="font-semibold text-ink/75">Agora · Fase 4: motor de IA y personajes</p>
+          <p className="font-semibold text-ink/75">Agora · Fase 5: feed social e interacciones IA</p>
           <p>Nombre provisional · La documentación vive en docs/</p>
         </div>
       </footer>

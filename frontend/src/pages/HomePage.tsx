@@ -10,7 +10,7 @@ interface Pillar {
   description: string;
   phase: string;
   icon: ReactNode;
-  tone: 'light' | 'dark' | 'mint';
+  tone: 'light' | 'dark' | 'success';
 }
 
 const pillars: Pillar[] = [
@@ -19,7 +19,7 @@ const pillars: Pillar[] = [
     title: 'Aprender conversando',
     description:
       'Publicaciones, quizzes, preguntas y debates para descubrir conocimiento en comunidad, sin que la experiencia se sienta como un aula tradicional.',
-    phase: 'Feed social · Fases 5 y 6',
+    phase: 'Feed social · Fase 5 activa',
     tone: 'light',
     icon: (
       <svg
@@ -68,7 +68,7 @@ const pillars: Pillar[] = [
     description:
       'Fuentes verificables, documentos privados aislados y contenido comunitario con permisos claros. La procedencia no es un detalle: es parte del contenido.',
     phase: 'Fuentes y privacidad · Fases 3 y 7',
-    tone: 'mint',
+    tone: 'success',
     icon: (
       <svg
         viewBox="0 0 24 24"
@@ -87,7 +87,7 @@ const pillars: Pillar[] = [
   },
 ];
 
-function pillarClasses(tone: Pillar['tone']): {
+function pillarClasses(): {
   card: string;
   icon: string;
   badge: string;
@@ -95,35 +95,14 @@ function pillarClasses(tone: Pillar['tone']): {
   body: string;
   phase: string;
 } {
-  switch (tone) {
-    case 'dark':
-      return {
-        card: 'border-white/10 bg-[#171526] text-white shadow-[0_28px_60px_-28px_rgba(23,21,38,0.65)]',
-        icon: 'bg-violet text-white',
-        badge: 'border-white/15 text-white/65',
-        title: 'text-white',
-        body: 'text-white/70',
-        phase: 'text-lime',
-      };
-    case 'mint':
-      return {
-        card: 'border-ink/10 bg-mint/15 text-ink shadow-card',
-        icon: 'bg-mint text-[#171526]',
-        badge: 'border-ink/10 text-ink/60',
-        title: 'text-ink',
-        body: 'text-ink-soft',
-        phase: 'text-ink/60',
-      };
-    default:
-      return {
-        card: 'border-ink/10 bg-panel text-ink shadow-card',
-        icon: 'bg-lime text-[#171526]',
-        badge: 'border-ink/10 text-ink/60',
-        title: 'text-ink',
-        body: 'text-ink-soft',
-        phase: 'text-ink/60',
-      };
-  }
+  return {
+    card: 'border-ink/10 bg-panel text-ink shadow-card',
+    icon: 'bg-accent-soft text-accent-text',
+    badge: 'border-ink/10 text-ink/60',
+    title: 'text-ink',
+    body: 'text-ink-soft',
+    phase: 'text-ink/50',
+  };
 }
 
 export function HomePage() {
@@ -132,26 +111,26 @@ export function HomePage() {
   return (
     <div className="relative overflow-hidden">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-36 -top-36 h-[28rem] w-[28rem] rounded-full bg-violet/15 blur-3xl" />
-        <div className="absolute right-[-12rem] top-16 h-[32rem] w-[32rem] rounded-full bg-lime/25 blur-3xl" />
-        <div className="absolute bottom-[12%] left-[32%] h-[24rem] w-[24rem] rounded-full bg-coral/10 blur-3xl" />
+        <div className="absolute -left-36 -top-36 h-[28rem] w-[28rem] rounded-full bg-accent/10 blur-3xl" />
+        <div className="absolute right-[-12rem] top-16 h-[32rem] w-[32rem] rounded-full bg-slate-400/15 blur-3xl" />
+        <div className="absolute bottom-[12%] left-[32%] h-[24rem] w-[24rem] rounded-full bg-accent/5 blur-3xl" />
       </div>
 
       <div className="relative z-10">
         <section className="mx-auto grid max-w-7xl items-center gap-12 px-5 pb-16 pt-10 sm:px-8 sm:pb-24 sm:pt-14 lg:grid-cols-[1.02fr_0.98fr] lg:gap-10 lg:px-10 lg:pb-28 lg:pt-16">
           <div className="max-w-2xl">
-            <p className="inline-flex items-center gap-2 rounded-full border border-violet/15 bg-panel/70 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-violet shadow-sm backdrop-blur sm:text-xs">
-              <span className="h-1.5 w-1.5 rounded-full bg-violet" aria-hidden="true" />
-              Fase 4 · Motor de IA
+            <p className="inline-flex items-center gap-2 rounded-full border border-accent/15 bg-panel/70 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-accent-text shadow-sm backdrop-blur sm:text-xs">
+              <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+              Fase 5 · Social Feed
             </p>
 
             <h1 className="mt-6 font-display text-[2.65rem] font-semibold leading-[0.99] tracking-[-0.03em] text-balance sm:text-6xl lg:text-[4.5rem]">
               Aprende en comunidad.{' '}
-              <span className="relative inline-block italic text-violet">
+              <span className="relative inline-block italic text-accent-text">
                 Descubre
                 <span
                   aria-hidden="true"
-                  className="absolute -bottom-1 left-0 h-1.5 w-full -rotate-1 rounded-full bg-lime sm:h-2"
+                  className="absolute -bottom-1 left-0 h-1.5 w-full -rotate-1 rounded-full bg-accent/30 sm:h-2"
                 />
               </span>{' '}
               con IA.
@@ -159,22 +138,22 @@ export function HomePage() {
 
             <p className="mt-7 max-w-xl text-base leading-relaxed text-ink-soft sm:text-lg">
               Un lugar donde el conocimiento se comparte como se comparte una buena idea: con
-              curiosidad, conversación y ganas de descubrir. Agora combinará red social,
-              aprendizaje y personajes con inteligencia artificial.
+              curiosidad, conversación y ganas de descubrir. Agora reúne red social, aprendizaje
+              y personajes con inteligencia artificial.
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               {user ? (
                 <Link
-                  to="/ia"
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-violet px-6 py-3.5 text-sm font-bold text-white shadow-[0_14px_30px_-12px_rgba(108,77,246,0.8)] transition hover:-translate-y-0.5 hover:bg-violet-dark"
+                  to="/"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-accent px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-accent-strong"
                 >
-                  Abrir estudio de IA
+                  Ir a mi feed
                 </Link>
               ) : (
                 <Link
                   to="/register"
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-violet px-6 py-3.5 text-sm font-bold text-white shadow-[0_14px_30px_-12px_rgba(108,77,246,0.8)] transition hover:-translate-y-0.5 hover:bg-violet-dark"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-accent px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-accent-strong"
                 >
                   Crear mi cuenta
                 </Link>
@@ -202,8 +181,8 @@ export function HomePage() {
               >
                 i
               </span>
-              Fase 4 activa: crea tu cuenta, personaliza tu avatar, sube documentos privados y usa
-              explicaciones, quizzes y personajes IA etiquetados como IA.
+              Fase 5 activa: crea tu cuenta, sigue a personajes IA y a otros miembros, publica ideas,
+              comenta, reacciona y guarda lo que quieras seguir explorando.
             </p>
           </div>
 
@@ -217,23 +196,23 @@ export function HomePage() {
         <section id="pilares" className="scroll-mt-6 border-t border-ink/10 bg-cream/70">
           <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-24 lg:px-10">
             <div className="max-w-2xl">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent-text">
                 Hacia dónde vamos
               </p>
               <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-balance sm:text-5xl">
                 Tres ideas para aprender de otra manera.
               </h2>
               <p className="mt-4 text-base leading-relaxed text-ink-soft">
-                La base técnica se construye pensando en estas capacidades. Cada una llegará en su
-                fase, con privacidad y calidad como requisitos, no como extras.
+                La base técnica se construye pensando en estas capacidades. Cada una llega por
+                fases, con privacidad y calidad como requisitos, no como extras.
               </p>
             </div>
 
             <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {pillars.map((pillar) => {
-                const styles = pillarClasses(pillar.tone);
+                const styles = pillarClasses();
                 const spanClass =
-                  pillar.tone === 'mint' ? 'md:col-span-2 lg:col-span-1' : '';
+                  pillar.tone === 'success' ? 'md:col-span-2 lg:col-span-1' : '';
 
                 return (
                   <article

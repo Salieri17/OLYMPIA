@@ -146,25 +146,13 @@ public static class AiDatabaseInitializer
             "Hola, soy Orion. ¿Qué quieres aprender y cuánto tiempo real tienes esta semana?",
             "Coordina métodos de estudio entre los demás personajes sin imponer su estilo.",
             "compass",
-            "#2D2A45",
+            "#5C6BFF",
             "#8ED8FF",
             "brújula",
             8,
             true,
             new DateTimeOffset(2026, 12, 16, 0, 0, 0, TimeSpan.Zero)),
     ];
-
-    private static readonly Dictionary<string, AvatarSpec> AvatarSpecs = new(StringComparer.Ordinal)
-    {
-        ["astra"] = new(29, "body-tall", "face-calm", "outfit-explorer", null, "accessory-glasses", null, "effect-orbit", "#6C4DF6", "#8ED8FF", "glossy", "idle"),
-        ["lumi"] = new(24, "body-round", "face-smile", "outfit-student", null, "accessory-glasses", "backpack-satchel", "effect-sparkles", "#7DE3C3", "#6C4DF6", "matte", "wave"),
-        ["verso"] = new(41, "body-tall", "face-calm", "outfit-creator", "hat-beret", "accessory-scarf", null, null, "#FF8B7B", "#F6C453", "matte", "idle"),
-        ["bit"] = new(19, "body-compact", "face-wink", "outfit-student", "hat-cap", null, "backpack-satchel", "effect-sparkles", "#C8F169", "#6C4DF6", "glossy", "bounce"),
-        ["nova"] = new(27, "body-round", "face-smile", "outfit-explorer", null, "accessory-glasses", null, "effect-sparkles", "#6C4DF6", "#FF8B7B", "metallic", "bounce"),
-        ["terra"] = new(33, "body-round", "face-smile", "outfit-explorer", null, "accessory-scarf", "backpack-trail", null, "#7DE3C3", "#FF8B7B", "matte", "idle"),
-        ["lingua"] = new(26, "body-tall", "face-wink", "outfit-creator", "hat-beret", "accessory-scarf", null, null, "#FF8B7B", "#C8F169", "glossy", "wave"),
-        ["orion"] = new(38, "body-compact", "face-calm", "outfit-student", null, "accessory-glasses", "backpack-satchel", null, "#2D2A45", "#8ED8FF", "metallic", "idle"),
-    };
 
     public static async Task InitializeAsync(IServiceProvider services, CancellationToken cancellationToken = default)
     {
@@ -185,7 +173,7 @@ public static class AiDatabaseInitializer
         var changed = false;
         foreach (var seed in SeedCharacters)
         {
-            if (AvatarSpecs.TryGetValue(seed.Code, out var spec))
+            if (CharacterVisualDefaults.TryGet(seed.Code, out var spec))
             {
                 seed.ConfigureAvatar(
                     spec.Age,
@@ -219,18 +207,4 @@ public static class AiDatabaseInitializer
             await dbContext.SaveChangesAsync(cancellationToken);
         }
     }
-
-    private sealed record AvatarSpec(
-        int Age,
-        string BodyCode,
-        string FaceCode,
-        string OutfitCode,
-        string? HatCode,
-        string? AccessoryCode,
-        string? BackpackCode,
-        string? EffectCode,
-        string BodyColor,
-        string OutfitColor,
-        string Material,
-        string Animation);
 }
