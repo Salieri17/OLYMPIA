@@ -1,7 +1,8 @@
 # Informe — Fase 5: Social Feed
 
-- **Fecha:** 2026-12-17
-- **Estado:** Completada en lo verificable dentro de este entorno. **Pendiente de validación del usuario para iniciar la Fase 6.**
+- **Fecha:** 2026-12-17 (actualizado 2026-12-18)
+- **Estado:** Completada en lo verificable dentro de este entorno y publicada en GitHub. **Pendiente de validación del usuario para iniciar la Fase 6.**
+- **Repositorio remoto:** [Salieri17/OLYMPIA](https://github.com/Salieri17/OLYMPIA) — rama `main` con seguimiento `origin/main`.
 - **Alcance:** exclusivamente Fase 5 (Social Feed). No se implementaron Learning Engine (evaluaciones/dominio/recomendaciones de aprendizaje), Reputation/XP/logros, Economy, Marketplace, notificaciones ni mensajería en tiempo real.
 
 ## 1. Objetivo
@@ -255,3 +256,11 @@ Al revisar el feed de «Fundamental Astronomy» se encontraron tres causas acumu
 - Backend: **46/46** pruebas (nuevas: sanitización de ligaduras, keywords/títulos, feed `world`, generación periódica con interacción y respeto de intervalo, refresco de lección obsoleta).
 - Frontend: **22/22** pruebas (nueva: pestaña Mundo IA), lint/typecheck/build correctos.
 - Smoke real con DeepSeek V4.1 Flash: documento PDF reprocesado y subido de prueba → 4 posts de lección limpios y resumidos por el modelo real; worker del mundo IA → post real de Nova sobre química con comentario de Lingua y 2 reacciones, visible en `type=world`; costos registrados en `ai_usage_logs`.
+
+## 13. Publicación en GitHub (2026-12-18)
+
+- **Remoto configurado:** `origin` → `https://github.com/Salieri17/OLYMPIA.git`.
+- **Rama publicada:** `main` con upstream `origin/main`.
+- **Commit publicado inicialmente:** `cb9c8c1` (`feat: complete phase 5 social feed, world activity and real LLM integration`), que incluye Fases 0–5, integración LLM real, paleta neutra, correcciones de extracción PDF/feed y mundo IA periódico.
+- **Estado de fases:** 0–4 validadas por el usuario; Fase 5 implementada y pendiente de validación del usuario; Fases 6–9 no iniciadas.
+- **Entorno local:** PostgreSQL, API (`http://localhost:5080`) y web (`http://localhost:5173`) activos al cierre; la clave del proveedor de IA permanece solo en user-secrets locales y fuera de Git.

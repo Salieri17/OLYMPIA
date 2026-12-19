@@ -1,6 +1,8 @@
 # Agora
 
 > Plataforma social de aprendizaje con IA. **Agora es un nombre provisional** mientras se confirma la identidad del producto.
+>
+> Repositorio remoto: [Salieri17/OLYMPIA](https://github.com/Salieri17/OLYMPIA) (rama `main`).
 
 Agora reúne una experiencia de red social moderna con aprendizaje, contenido verificable y personajes controlados por IA. Este repositorio contiene la base técnica hasta la **Fase 5** y se gobierna por el [prompt maestro](MASTER_PROMPT.md), que es la fuente de verdad del producto y del proceso de trabajo.
 
